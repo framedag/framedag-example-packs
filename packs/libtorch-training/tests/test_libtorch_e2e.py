@@ -8,8 +8,9 @@ Run via:
     python3 tools/framedag_pack.py e2e example.libtorch-training \
         --platform-root ../framedag-platform --build-dir ../framedag-platform/build
 The script builds the pack native LibTorch plugin + framedag_trainer, starts a
-real FrameDAG control plane with FRAMEDAG_TRAINER_BIN pointing at the pack
-trainer, and starts a worker loading core + pack plugin directories.
+real FrameDAG control plane which discovers the pack trainer from the pack
+manifest (`FRAMEDAG_PACK_MANIFESTS`), and starts a worker loading core + pack
+plugin directories.
 """
 
 import base64
@@ -134,7 +135,9 @@ def main():
 
     try:
         cp_env = dict(os.environ)
-        cp_env["FRAMEDAG_TRAINER_BIN"] = trainer_bin
+        cp_env.pop("FRAMEDAG_TRAINER_BIN", None)
+        if not cp_env.get("FRAMEDAG_PACK_MANIFESTS"):
+            cp_env["FRAMEDAG_PACK_MANIFESTS"] = os.path.join(PACK_DIR, "framedag-pack.json")
         cp_log = open(os.path.join(data_dir, "cp.log"), "w")
         cp = subprocess.Popen(
             [

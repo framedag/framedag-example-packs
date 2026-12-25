@@ -21,7 +21,7 @@
 #include <onnxruntime_cxx_api.h>
 #include <opencv2/imgproc.hpp>
 
-#include "InferenceCommon.h"
+#include "framedag_inference.h"
 #include "OrtBackend.h"
 #include "framedag_operator.h"
 #include "framedag_operator_cpp.h"
@@ -29,15 +29,15 @@
 namespace {
 
 using json = nlohmann::json;
-using framedag_infer::appendInferenceRun;
-using framedag_infer::appendTop1Classification;
-using framedag_infer::appendYoloDetections;
-using framedag_infer::copyErr;
-using framedag_infer::dupCString;
-using framedag_infer::parseAnnotations;
-using framedag_infer::parseBackendOptions;
-using framedag_infer::prepareLetterboxNchw;
-using framedag_infer::releaseOutput;
+using framedag_sdk::inference::appendInferenceRun;
+using framedag_sdk::inference::appendTop1Classification;
+using framedag_sdk::inference::appendYoloDetections;
+using framedag_sdk::inference::copyErr;
+using framedag_sdk::inference::dupCString;
+using framedag_sdk::inference::parseAnnotations;
+using framedag_sdk::inference::parseBackendOptions;
+using framedag_sdk::inference::prepareLetterboxNchw;
+using framedag_sdk::inference::releaseOutput;
 
 std::string toLower(std::string s)
 {

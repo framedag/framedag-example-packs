@@ -13,8 +13,10 @@ into the FrameDAG platform core** and are not required to build or run FrameDAG.
 | SAM prompt segmentation | `foundation.sam` | `sam_segment_py` | `packs/sam/requirements.txt` | `packs/sam/README.md` |
 | VGGT multi-view reconstruction | `foundation.vggt` | `vggt_reconstruct_py` | `packs/vggt/requirements.txt` | `packs/vggt/README.md` |
 | 4D Gaussian Splatting | `foundation.fourdgs` | `fourdgs_reconstruct_py` | `packs/fourdgs/requirements.txt` | `packs/fourdgs/README.md` |
-| ONNX Runtime native inference plugin + e2e | `example.onnx-inference` | `ort.yolo_detect`, `ort.classifier` (native plugin built from pack source) | ONNX Runtime SDK (`FRAMEDAG_ORT_DIR`) + OpenCV/nlohmann_json | `packs/onnx-inference/README.md` |
-| LibTorch native plugin + trainer + e2e | `example.libtorch-training` | `torch.classifier` (native plugin built from pack source) | LibTorch SDK (`FRAMEDAG_LIBTORCH_DIR`) + OpenCV/nlohmann_json | `packs/libtorch-training/README.md` |
+| ONNX Runtime native inference plugin + e2e | `example.onnx-inference` | `ort.yolo_detect`, `ort.classifier` (native plugin built from pack source) | ONNX Runtime SDK (`FRAMEDAG_ORT_DIR`) + FrameDAG C++ SDK | `packs/onnx-inference/README.md` |
+| OpenVINO native inference plugin + e2e | `example.openvino-inference` | `ov.yolo_detect`, `ov.classifier` (native plugin built from pack source) | OpenVINO SDK + FrameDAG C++ SDK | `packs/openvino-inference/README.md` |
+| TensorRT native inference plugin + e2e | `example.tensorrt-inference` | `trt.yolo_detect`, `trt.classifier` (native plugin built from pack source) | TensorRT/CUDA SDK + FrameDAG C++ SDK | `packs/tensorrt-inference/README.md` |
+| LibTorch native plugin + trainer + e2e | `example.libtorch-training` | `torch.classifier` (native plugin built from pack source) | LibTorch SDK (`FRAMEDAG_LIBTORCH_DIR`) + FrameDAG C++ SDK | `packs/libtorch-training/README.md` |
 
 Detailed guides:
 
@@ -76,12 +78,20 @@ Manifest fields:
   native plugin operators set `"native": true`, and platform supplied operators
   set `"builtin": true` (with optional `"optional": true`). Optional fields:
   `defaults` (`timeout_ms`, `max_inputs`, `state_key`), `capabilities`,
-  `paramsSchema`.
+  `paramsSchema`, and `modelBinding` (`runtime`, `framework`, `format`,
+  `inputs`: declarative mapping from uploaded model metadata placeholders such as
+  `$path`, `$device`, `$precision`, `$executionBackend`, `$backendOptions`,
+  `$backendOptions.<key>`, `$labels`, `$labelCount` to operator input names).
 - `build` — optional native build step run before e2e: `script` (pack-relative
   executable script; `.py`/`.sh` supported), optional `description` and
   `outputs` (paths relative to the pack `build/` directory). The tool passes
   `FRAMEDAG_PLATFORM_DIR`, `FRAMEDAG_BUILD_DIR`, `FRAMEDAG_PACK_DIR`,
   `FRAMEDAG_PACK_ID` and `FRAMEDAG_PACK_BUILD_DIR` to the script.
+- `trainer` — optional external trainer declaration: `runtime`, `framework`,
+  `protocol` (e.g. `framedag-trainer-v1`), `binary` (relative to pack `build/`).
+  The tool exports selected pack manifests in `FRAMEDAG_PACK_MANIFESTS`; the
+  platform control plane resolves trainer binaries and `modelBinding` rules from
+  those manifests instead of hardcoded framework prefixes.
 - `tests[]` — test entrypoints: `name`, `kind` (`e2e` default, or `manual`),
   `path` (pack-relative `.py` for e2e; other files allowed for manual tests),
   optional `description` / `requires`. `framedag_pack.py e2e` first runs each
@@ -171,13 +181,15 @@ FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1 \
   /opt/framedag-python/bin/python -m unittest discover -s tests -p 'test_*_example.py' -v
 ```
 
-The ONNX and LibTorch packs are complete from-scratch native extension examples:
-`packs/onnx-inference/native` and `packs/libtorch-training/native` contain the
-C++ operator plugin source, backend/training implementation, CMake project and
-optional ABI exports. The platform worker loads the built `.so` via
-`--plugin-dir`, the control plane runs the pack-built `framedag_trainer` through
-`FRAMEDAG_TRAINER_BIN`, and `tools/framedag_pack.py e2e` verifies the full
-platform + pack path (including benchmark/capabilities/model metadata/events).
+The ONNX Runtime, OpenVINO, TensorRT and LibTorch packs are complete
+from-scratch native extension examples. Each `native/` directory contains the
+operator plugin source, CMake project and optional ABI exports, linking the
+platform-provided C++ SDK (`libs/framedag_sdk`, `framedag_inference.h` and
+`libframedag_sdk.a`) instead of copying shared helper code. The platform worker
+loads built `.so` files via `--plugin-dir`; the control plane resolves
+`modelBinding` metadata injection and trainer binaries (`trainer.binary`) from
+the pack manifests passed in `FRAMEDAG_PACK_MANIFESTS`; and
+`tools/framedag_pack.py e2e` verifies the full platform + pack path.
 
 VGGT-1B weights are CC-BY-NC-4.0 (non-commercial); enabling VGGT checks requires
 `FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1` in addition to

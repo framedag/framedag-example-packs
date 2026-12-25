@@ -47,12 +47,14 @@ SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 PACK_KEYS = {
     "schema", "id", "name", "version", "description", "license", "notices",
     "usageRestrictions", "requires", "operators", "python", "assets", "docs", "examples",
-    "tests", "build",
+    "tests", "build", "trainer",
 }
 OPERATOR_KEYS = {
     "id", "entry", "name", "description", "defaults", "capabilities", "paramsSchema",
-    "builtin", "native", "optional",
+    "builtin", "native", "optional", "modelBinding",
 }
+MODEL_BINDING_KEYS = {"runtime", "framework", "format", "defaultDevice", "defaultPrecision", "inputs"}
+TRAINER_KEYS = {"runtime", "framework", "protocol", "binary", "description"}
 TEST_KEYS = {"name", "kind", "path", "description", "requires"}
 BUILD_KEYS = {"script", "description", "outputs"}
 DEFAULTS_KEYS = {"timeout_ms", "max_inputs", "state_key"}
@@ -336,6 +338,42 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
                 _safe_pack_path(pack_dir, op["paramsSchema"])
             except PackError as exc:
                 errors.append(f"operator {op_id}.paramsSchema: {exc}")
+        binding = op.get("modelBinding")
+        if binding is not None:
+            if not isinstance(binding, dict):
+                errors.append(f"operator {op_id}: modelBinding must be an object")
+            else:
+                extra = sorted(set(binding) - MODEL_BINDING_KEYS)
+                if extra:
+                    errors.append(
+                        f"operator {op_id}: unknown modelBinding keys: {', '.join(extra)}"
+                    )
+                for key in ("runtime", "framework"):
+                    errors.extend(
+                        f"operator {op_id}: modelBinding.{e}"
+                        for e in _check_string(binding, key)
+                    )
+                for key in ("format", "defaultDevice", "defaultPrecision"):
+                    if key in binding:
+                        errors.extend(
+                            f"operator {op_id}: modelBinding.{e}"
+                            for e in _check_string(binding, key)
+                        )
+                inputs = binding.get("inputs")
+                if not isinstance(inputs, dict) or not inputs:
+                    errors.append(
+                        f"operator {op_id}: modelBinding.inputs must be a non-empty object"
+                    )
+                else:
+                    for input_name, expr in inputs.items():
+                        if not isinstance(input_name, str) or not input_name.strip():
+                            errors.append(
+                                f"operator {op_id}: modelBinding input name must be non-empty"
+                            )
+                        if not isinstance(expr, str) or not expr.strip():
+                            errors.append(
+                                f"operator {op_id}: modelBinding.inputs.{input_name} must be a non-empty string"
+                            )
 
     python = manifest.get("python")
     if python is not None:
@@ -434,6 +472,25 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
                             errors.append(f"tests[{idx}]: e2e test must be a .py file: {item['path']}")
                     except PackError as exc:
                         errors.append(f"tests[{idx}].path: {exc}")
+
+    trainer = manifest.get("trainer")
+    if trainer is not None:
+        if not isinstance(trainer, dict):
+            errors.append("'trainer' must be an object")
+        else:
+            extra = sorted(set(trainer) - TRAINER_KEYS)
+            if extra:
+                errors.append(f"unknown trainer keys: {', '.join(extra)}")
+            for key in ("runtime", "binary"):
+                errors.extend(f"trainer.{e}" for e in _check_string(trainer, key))
+            for key in ("framework", "protocol", "description"):
+                if key in trainer:
+                    errors.extend(f"trainer.{e}" for e in _check_string(trainer, key))
+            if isinstance(trainer.get("binary"), str):
+                try:
+                    _safe_pack_path(pack_dir, "build/" + trainer["binary"], must_exist=False)
+                except PackError as exc:
+                    errors.append(f"trainer.binary: {exc}")
 
     build = manifest.get("build")
     if build is not None:
@@ -809,6 +866,12 @@ def cmd_e2e(args: argparse.Namespace) -> int:
     env["FRAMEDAG_EXAMPLE_PACKS_ROOT"] = str(root)
     env["FRAMEDAG_PLATFORM_DIR"] = str(platform_root)
     env["FRAMEDAG_BUILD_DIR"] = str(build_dir)
+    manifest_paths: List[str] = []
+    for _test, pack_dir, _manifest, _test_path in plan:
+        manifest_path = str(pack_dir / "framedag-pack.json")
+        if manifest_path not in manifest_paths:
+            manifest_paths.append(manifest_path)
+    env["FRAMEDAG_PACK_MANIFESTS"] = os.pathsep.join(manifest_paths)
     if not args.skip_build:
         prepared: set[Path] = set()
         for test, pack_dir, manifest, test_path in plan:

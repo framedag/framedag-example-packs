@@ -28,7 +28,18 @@
         "detection",
         "event_v1"
       ],
-      "native": true
+      "native": true,
+      "modelBinding": {
+        "runtime": "onnxruntime",
+        "framework": "onnx",
+        "format": "onnx",
+        "inputs": {
+          "model_path": "$path",
+          "backend": "$executionBackend",
+          "precision": "$precision",
+          "backend_options": "$backendOptions"
+        }
+      }
     },
     {
       "id": "ort.classifier",
@@ -40,59 +51,18 @@
         "classification",
         "event_v1"
       ],
-      "native": true
-    },
-    {
-      "id": "ov.yolo_detect",
-      "builtin": true,
-      "optional": true,
-      "name": "OpenVINO Object Detection (YOLO)",
-      "description": "Optional platform OpenVINO backend plugin operator when built.",
-      "capabilities": [
-        "builtin",
-        "optional",
-        "openvino",
-        "detection"
-      ]
-    },
-    {
-      "id": "ov.classifier",
-      "builtin": true,
-      "optional": true,
-      "name": "OpenVINO Image Classification",
-      "description": "Optional platform OpenVINO backend plugin operator when built.",
-      "capabilities": [
-        "builtin",
-        "optional",
-        "openvino",
-        "classification"
-      ]
-    },
-    {
-      "id": "trt.yolo_detect",
-      "builtin": true,
-      "optional": true,
-      "name": "TensorRT Object Detection (YOLO)",
-      "description": "Optional platform TensorRT backend plugin operator when built.",
-      "capabilities": [
-        "builtin",
-        "optional",
-        "tensorrt",
-        "detection"
-      ]
-    },
-    {
-      "id": "trt.classifier",
-      "builtin": true,
-      "optional": true,
-      "name": "TensorRT Image Classification",
-      "description": "Optional platform TensorRT backend plugin operator when built.",
-      "capabilities": [
-        "builtin",
-        "optional",
-        "tensorrt",
-        "classification"
-      ]
+      "native": true,
+      "modelBinding": {
+        "runtime": "onnxruntime",
+        "framework": "onnx",
+        "format": "onnx",
+        "inputs": {
+          "model_path": "$path",
+          "backend": "$executionBackend",
+          "precision": "$precision",
+          "backend_options": "$backendOptions"
+        }
+      }
     }
   ],
   "docs": [

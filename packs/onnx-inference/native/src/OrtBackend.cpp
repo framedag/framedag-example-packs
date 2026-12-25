@@ -10,7 +10,7 @@
 #include <string_view>
 #include <unordered_map>
 
-#include "InferenceCommon.h"
+#include "framedag_inference.h"
 
 namespace framedag_ort {
 
@@ -162,10 +162,10 @@ bool configureSessionOptions(Ort::SessionOptions& opts,
         }
         precision = toLower(cfgString(nodeConfig, "precision"));
         if (nodeConfig.contains("backend_options")) {
-            backendOptions = framedag_infer::parseBackendOptions(nodeConfig["backend_options"]);
+            backendOptions = framedag_sdk::inference::parseBackendOptions(nodeConfig["backend_options"]);
         }
         if (nodeConfig.contains("backendOptions")) {
-            backendOptions = framedag_infer::parseBackendOptions(nodeConfig["backendOptions"]);
+            backendOptions = framedag_sdk::inference::parseBackendOptions(nodeConfig["backendOptions"]);
         }
     }
 
@@ -183,7 +183,7 @@ bool configureSessionOptions(Ort::SessionOptions& opts,
         return false;
     }
 
-    auto options = framedag_infer::backendOptionsToStrings(backendOptions);
+    auto options = framedag_sdk::inference::backendOptionsToStrings(backendOptions);
     if (canonical == "tensorrt") {
         if (precision == "fp16" && !options.count("trt_fp16_enable")) {
             options["trt_fp16_enable"] = "1";

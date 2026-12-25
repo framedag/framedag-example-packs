@@ -126,7 +126,8 @@ int main(int argc, char** argv)
         framedag_torch::TrainConfig cfg;
         auto applyConfig = [&](const nlohmann::json& c) {
             if (!c.is_object()) return;
-            cfg.architecture = c.value("architecture", cfg.architecture);
+            const std::string arch = c.value("architecture", cfg.architecture);
+            if (!arch.empty() && arch != "default") cfg.architecture = arch;
             cfg.inputSize = c.value("inputSize", c.value("input_size", cfg.inputSize));
             cfg.epochs = c.value("epochs", cfg.epochs);
             cfg.batchSize = c.value("batchSize", c.value("batch_size", cfg.batchSize));
@@ -149,10 +150,11 @@ int main(int argc, char** argv)
                 if (!n.is_object()) continue;
                 const std::string type = n.value("type", "");
                 const json inputs = n.value("inputs", nlohmann::json::object());
-                if (type == "torch.classifier") {
-                    cfg.architecture = inputs.value("architecture", cfg.architecture);
+                if (type == "model.classifier" || type == "torch.classifier") {
+                    const std::string arch = inputs.value("architecture", cfg.architecture);
+                    if (!arch.empty() && arch != "default") cfg.architecture = arch;
                     cfg.inputSize = inputs.value("input_size", inputs.value("inputSize", cfg.inputSize));
-                } else if (type == "torch.adamw") {
+                } else if (type == "train.adamw" || type == "torch.adamw") {
                     cfg.learningRate = inputs.value("lr", inputs.value("learning_rate", cfg.learningRate));
                     cfg.weightDecay = inputs.value("weight_decay", cfg.weightDecay);
                 } else if (type == "dataset.split") {

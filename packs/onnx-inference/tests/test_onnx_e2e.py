@@ -10,7 +10,6 @@ test_yolo.onnx / test_cls.onnx fixtures (stdlib only), then exercises:
   * full inference DAG debug: ONNX YOLO -> ONNX classifier -> ByteTrack ->
     polygon zone -> geometry measure -> hard-example sink, verifying Event v1
   * classifier-only and image-graph bridge debug
-  * optional OpenVINO / TensorRT plugin smoke checks when those plugins exist
 
 Run through the pack CLI:
     python3 tools/framedag_pack.py e2e example.onnx-inference \
@@ -145,6 +144,9 @@ def main() -> int:
         cls_path = os.path.join(models_dir, "test_cls.onnx")
         assert os.path.isfile(yolo_path) and os.path.isfile(cls_path)
 
+        cp_env = dict(os.environ)
+        if not cp_env.get("FRAMEDAG_PACK_MANIFESTS"):
+            cp_env["FRAMEDAG_PACK_MANIFESTS"] = str(PACK_DIR / "framedag-pack.json")
         cp_log = open(os.path.join(data_dir, "cp.log"), "w")
         cp = subprocess.Popen(
             [
@@ -156,6 +158,7 @@ def main() -> int:
             ],
             stdout=cp_log,
             stderr=subprocess.STDOUT,
+            env=cp_env,
         )
         procs.append(cp)
         ready = False
@@ -372,43 +375,11 @@ def main() -> int:
         assert yolo_node is not None, img_rep.get("nodes")
         assert yolo_node.get("error", "") == "", yolo_node
 
-        # 7. Optional native backend smoke checks when plugins are built.
-        checked_optional = []
-        for prefix, extra in (
-            ("ov", {"device": "cpu", "precision": "fp32"}),
-            ("trt", {"precision": "fp32", "workspace_mb": 256, "device_id": 0}),
-        ):
-            if f"{prefix}.yolo_detect" not in op_types:
-                continue
-            dag = {
-                "execution_mode": "strict_deterministic",
-                "nodes": [
-                    {"id": "src", "type": "source.test_pattern", "inputs": {}},
-                    {
-                        "id": "yolo",
-                        "type": f"{prefix}.yolo_detect",
-                        "inputs": {
-                            "model_path": yolo_path,
-                            "input_width": 64,
-                            "input_height": 64,
-                            "conf": 0.25,
-                            "labels": ["ok_part", "defect"],
-                            **extra,
-                        },
-                    },
-                ],
-                "edges": [{"from": "src:frame", "to": "yolo:frame"}],
-            }
-            rep = debug(f"onnx-{prefix}-optional", dag)
-            assert rep.get("finalAnnotations", {}).get("detections"), rep
-            checked_optional.append(prefix)
-
         print(
             "ONNX_E2E_OK",
             f"yolo_model={yolo_model_id}",
             f"cls_model={cls_model_id}",
             f"benchmark_fps={bm.get('fps'):.2f}",
-            f"optional={','.join(checked_optional) or 'none'}",
         )
         return 0
     finally:

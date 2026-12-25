@@ -37,8 +37,10 @@ class PackToolTest(unittest.TestCase):
         self.assertIn("foundation.vggt", proc.stdout)
         self.assertIn("foundation.fourdgs", proc.stdout)
         self.assertIn("example.onnx-inference", proc.stdout)
+        self.assertIn("example.openvino-inference", proc.stdout)
+        self.assertIn("example.tensorrt-inference", proc.stdout)
         self.assertIn("example.libtorch-training", proc.stdout)
-        self.assertIn("validation passed: 5 pack(s)", proc.stdout)
+        self.assertIn("validation passed: 7 pack(s)", proc.stdout)
 
     def test_list_json_contains_operators(self) -> None:
         proc = run_tool("list", "--json")
@@ -51,6 +53,8 @@ class PackToolTest(unittest.TestCase):
                 "foundation.vggt",
                 "foundation.fourdgs",
                 "example.onnx-inference",
+                "example.openvino-inference",
+                "example.tensorrt-inference",
                 "example.libtorch-training",
             },
         )
@@ -65,7 +69,7 @@ class PackToolTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         for op in ("sam_segment_py", "vggt_reconstruct_py", "fourdgs_reconstruct_py"):
             self.assertIn(f"id={op}", proc.stdout)
-        self.assertIn("registered 5 pack(s), 3 operator(s) (dry-run)", proc.stdout)
+        self.assertIn("registered 7 pack(s), 3 operator(s) (dry-run)", proc.stdout)
 
     def test_demo_checksum_verification(self) -> None:
         proc = subprocess.run(
@@ -143,6 +147,7 @@ class PackToolTest(unittest.TestCase):
                 "assert os.environ.get('FRAMEDAG_PLATFORM_DIR')\n"
                 "assert os.environ.get('FRAMEDAG_BUILD_DIR')\n"
                 "assert os.environ.get('FRAMEDAG_PACK_BUILD_DIR', '').endswith('build')\n"
+                "assert os.environ.get('FRAMEDAG_PACK_MANIFESTS', '').endswith('framedag-pack.json')\n"
                 "print('TOY_E2E_OK')\n",
                 encoding="utf-8",
             )

@@ -23,6 +23,26 @@ find_package(OpenCV REQUIRED)
 find_package(nlohmann_json 3 REQUIRED)
 find_package(Threads REQUIRED)
 
+set(FRAMEDAG_PLATFORM_BUILD_DIR "${FRAMEDAG_PLATFORM_ROOT}/build" CACHE PATH "Path to framedag-platform build directory")
+if(EXISTS "${FRAMEDAG_PLATFORM_BUILD_DIR}/libs/framedag_sdk/libframedag_sdk.a")
+  add_library(framedag_sdk STATIC IMPORTED)
+  set_target_properties(framedag_sdk PROPERTIES
+    IMPORTED_LOCATION "${FRAMEDAG_PLATFORM_BUILD_DIR}/libs/framedag_sdk/libframedag_sdk.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${FRAMEDAG_PLATFORM_ROOT}/libs/framedag_sdk"
+  )
+else()
+  add_library(framedag_sdk STATIC "${FRAMEDAG_PLATFORM_ROOT}/libs/framedag_sdk/framedag_inference.cpp")
+  target_include_directories(framedag_sdk PUBLIC
+    "${FRAMEDAG_PLATFORM_ROOT}/libs/framedag_sdk"
+    ${OpenCV_INCLUDE_DIRS}
+  )
+  target_link_libraries(framedag_sdk PUBLIC
+    ${OpenCV_LIBS}
+    nlohmann_json::nlohmann_json
+    Threads::Threads
+  )
+endif()
+
 add_library(framedag_torch_pack STATIC
   plugin/TorchModels.cpp
 )
@@ -52,6 +72,7 @@ target_include_directories(framedag_plugin_torch
 target_link_libraries(framedag_plugin_torch
   PRIVATE
     framedag_torch_pack
+    framedag_sdk
 )
 set_target_properties(framedag_plugin_torch PROPERTIES
   LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins"

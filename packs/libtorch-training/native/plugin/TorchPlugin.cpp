@@ -15,6 +15,7 @@
 #include <opencv2/imgproc.hpp>
 
 #include "TorchModels.h"
+#include "framedag_inference.h"
 #include "framedag_operator.h"
 #include "framedag_operator_cpp.h"
 
@@ -43,31 +44,6 @@ void releaseOutput(FrameDAGFrameContext* ctx)
     if (!ctx) return;
     delete[] ctx->out_annotations_json;
     ctx->out_annotations_json = nullptr;
-}
-
-void appendInferenceRun(json& ann,
-                        const std::string& operatorType,
-                        const std::string& runtime,
-                        const std::string& backend,
-                        const std::string& precision,
-                        const std::string& task,
-                        const std::string& modelId,
-                        const std::string& modelPath)
-{
-    if (!ann.is_object()) ann = json::object();
-    if (!ann.contains("inference_runs") || !ann["inference_runs"].is_array()) {
-        ann["inference_runs"] = json::array();
-    }
-    json run = {
-        {"operatorType", operatorType},
-        {"runtime", runtime},
-        {"backend", backend},
-        {"precision", precision},
-        {"task", task},
-    };
-    if (!modelId.empty()) run["modelId"] = modelId;
-    if (!modelPath.empty()) run["modelPath"] = modelPath;
-    ann["inference_runs"].push_back(std::move(run));
 }
 
 struct TorchClassifierState {
@@ -212,8 +188,9 @@ int torchProcess(void* p, FrameDAGFrameContext* ctx, char* err, size_t errLen)
         ann["classifications"].push_back(json{{"class_id", pred.classId},
                                               {"label", label},
                                               {"score", pred.confidence}});
-        appendInferenceRun(ann, "torch.classifier", "libtorch", st->model->backend(),
-                           "fp32", "classification", st->modelId, st->modelPath);
+        framedag_sdk::inference::appendInferenceRun(
+            ann, "torch.classifier", "libtorch", st->model->backend(), "fp32",
+            "classification", st->modelId, st->modelPath);
         ctx->out_annotations_json = dupCString(ann.dump());
         ctx->release_output = releaseOutput;
         return 0;

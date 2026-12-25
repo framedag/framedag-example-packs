@@ -1,0 +1,98 @@
+{
+  "schema": "framedag.pack.v1",
+  "id": "example.openvino-inference",
+  "name": "OpenVINO Native Inference Example Pack",
+  "version": "0.1.0",
+  "description": "From-scratch native OpenVINO inference plugin pack (ov.yolo_detect / ov.classifier) with meta/config declarations, model binding rules and platform e2e test.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sandbox>=0.1.0",
+    "python": ">=3.10"
+  },
+  "build": {
+    "script": "scripts/build_native.sh",
+    "description": "Compile libframedag_plugin_openvino.so from native/src when an OpenVINO runtime SDK is available.",
+    "outputs": [
+      "openvino/plugins/libframedag_plugin_openvino.so"
+    ]
+  },
+  "operators": [
+    {
+      "id": "ov.yolo_detect",
+      "native": true,
+      "name": "OpenVINO Object Detection (YOLO)",
+      "description": "Pack-built native Intel OpenVINO YOLO detection operator (CPU/GPU/NPU, ONNX model loading).",
+      "capabilities": [
+        "native_plugin",
+        "openvino",
+        "detection",
+        "event_v1"
+      ],
+      "modelBinding": {
+        "runtime": "openvino",
+        "framework": "onnx",
+        "format": "onnx",
+        "inputs": {
+          "model_path": "$path",
+          "device": "$device",
+          "precision": "$precision",
+          "backend_options": "$backendOptions"
+        }
+      }
+    },
+    {
+      "id": "ov.classifier",
+      "native": true,
+      "name": "OpenVINO Image Classification",
+      "description": "Pack-built native Intel OpenVINO classification operator with classification events.",
+      "capabilities": [
+        "native_plugin",
+        "openvino",
+        "classification",
+        "event_v1"
+      ],
+      "modelBinding": {
+        "runtime": "openvino",
+        "framework": "onnx",
+        "format": "onnx",
+        "inputs": {
+          "model_path": "$path",
+          "device": "$device",
+          "precision": "$precision",
+          "backend_options": "$backendOptions"
+        }
+      }
+    }
+  ],
+  "docs": [
+    {
+      "name": "OpenVINO inference pack guide",
+      "path": "README.md"
+    }
+  ],
+  "examples": [
+    {
+      "name": "openvino_yolo_dag",
+      "path": "pipelines/yolo_detect.json"
+    }
+  ],
+  "tests": [
+    {
+      "name": "openvino_inference_e2e",
+      "kind": "e2e",
+      "path": "tests/test_openvino_e2e.py",
+      "description": "Build/load the pack OpenVINO plugin, upload a model, exercise manifest-driven metadata injection and debug-frame inference/events.",
+      "requires": [
+        "platform_build",
+        "openvino_sdk"
+      ]
+    },
+    {
+      "name": "onnx_model_generator",
+      "kind": "manual",
+      "path": "scripts/gen_test_onnx.py",
+      "description": "Generate deterministic ONNX fixture models for optional e2e validation."
+    }
+  ]
+}

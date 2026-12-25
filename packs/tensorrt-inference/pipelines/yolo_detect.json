@@ -1,0 +1,35 @@
+{
+  "id": "trt-yolo-metadata-e2e",
+  "name": "trt.yolo_detect metadata injection inference",
+  "execution_mode": "strict_deterministic",
+  "nodes": [
+    {
+      "id": "src",
+      "type": "source.test_pattern",
+      "inputs": {}
+    },
+    {
+      "id": "yolo",
+      "type": "trt.yolo_detect",
+      "inputs": {
+        "model_id": "__YOLO_MODEL_ID__",
+        "input_width": 64,
+        "input_height": 64,
+        "conf": 0.25,
+        "labels": [
+          "ok_part",
+          "defect"
+        ],
+        "precision": "fp32",
+        "workspace_mb": 256,
+        "device_id": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "src:frame",
+      "to": "yolo:frame"
+    }
+  ]
+}

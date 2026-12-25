@@ -1,0 +1,101 @@
+{
+  "schema": "framedag.pack.v1",
+  "id": "example.tensorrt-inference",
+  "name": "TensorRT Native Inference Example Pack",
+  "version": "0.1.0",
+  "description": "From-scratch native TensorRT inference plugin pack (trt.yolo_detect / trt.classifier) with meta/config declarations, model binding rules and platform e2e test.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sandbox>=0.1.0",
+    "python": ">=3.10"
+  },
+  "build": {
+    "script": "scripts/build_native.sh",
+    "description": "Compile libframedag_plugin_tensorrt.so from native/src when TensorRT/CUDA SDKs are available.",
+    "outputs": [
+      "tensorrt/plugins/libframedag_plugin_tensorrt.so"
+    ]
+  },
+  "operators": [
+    {
+      "id": "trt.yolo_detect",
+      "native": true,
+      "name": "TensorRT Object Detection (YOLO)",
+      "description": "Pack-built native NVIDIA TensorRT YOLO detection operator (FP16/FP32 engine cache + CUDA).",
+      "capabilities": [
+        "native_plugin",
+        "tensorrt",
+        "detection",
+        "event_v1"
+      ],
+      "modelBinding": {
+        "runtime": "tensorrt",
+        "framework": "onnx",
+        "format": "onnx",
+        "inputs": {
+          "model_path": "$path",
+          "precision": "$precision",
+          "device_id": "$backendOptions.device_id",
+          "workspace_mb": "$backendOptions.workspace_mb",
+          "cache_dir": "$backendOptions.cache_dir"
+        }
+      }
+    },
+    {
+      "id": "trt.classifier",
+      "native": true,
+      "name": "TensorRT Image Classification",
+      "description": "Pack-built native NVIDIA TensorRT classification operator with classification events.",
+      "capabilities": [
+        "native_plugin",
+        "tensorrt",
+        "classification",
+        "event_v1"
+      ],
+      "modelBinding": {
+        "runtime": "tensorrt",
+        "framework": "onnx",
+        "format": "onnx",
+        "inputs": {
+          "model_path": "$path",
+          "precision": "$precision",
+          "device_id": "$backendOptions.device_id",
+          "workspace_mb": "$backendOptions.workspace_mb",
+          "cache_dir": "$backendOptions.cache_dir"
+        }
+      }
+    }
+  ],
+  "docs": [
+    {
+      "name": "TensorRT inference pack guide",
+      "path": "README.md"
+    }
+  ],
+  "examples": [
+    {
+      "name": "tensorrt_yolo_dag",
+      "path": "pipelines/yolo_detect.json"
+    }
+  ],
+  "tests": [
+    {
+      "name": "tensorrt_inference_e2e",
+      "kind": "e2e",
+      "path": "tests/test_tensorrt_e2e.py",
+      "description": "Build/load the pack TensorRT plugin, upload a model, exercise manifest-driven metadata injection and debug-frame inference/events.",
+      "requires": [
+        "platform_build",
+        "tensorrt_sdk",
+        "cuda"
+      ]
+    },
+    {
+      "name": "onnx_model_generator",
+      "kind": "manual",
+      "path": "scripts/gen_test_onnx.py",
+      "description": "Generate deterministic ONNX fixture models for optional e2e validation."
+    }
+  ]
+}

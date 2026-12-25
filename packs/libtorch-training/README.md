@@ -13,8 +13,9 @@ the full dataset → training → model registration → inference → event flo
   TorchScript/native classification loading + prediction.
 - `native/plugin/TorchPlugin.cpp` — typed C ABI plugin registering
   `torch.classifier` (`framedag_operator.h` + `framedag_operator_cpp.h`),
-  appending classification annotations and `inference_runs`, and exporting
-  `framedag_plugin_capabilities` (`libtorch_cpu` / `libtorch_cuda`).
+  appending classification annotations and `inference_runs` via the FrameDAG C++
+  SDK (`framedag_inference.h`), and exporting `framedag_plugin_capabilities`
+  (`libtorch_cpu` / `libtorch_cuda`).
 - `native/trainer/main.cpp` — standalone `framedag_trainer` executable that
   reads `job.json`, calls the training library, writes progress/metrics/logs,
   `model.pt` / `model-manifest.json` / `result.json`.
@@ -34,8 +35,9 @@ the full dataset → training → model registration → inference → event flo
 
 - Worker loads core plugins plus the pack plugin directory via repeated
   `--plugin-dir` (or `FRAMEDAG_PLUGIN_DIRS`).
-- Control plane starts the pack-built trainer because the e2e test sets
-  `FRAMEDAG_TRAINER_BIN=<pack>/build/torch/bin/framedag_trainer`.
+- Control plane discovers the pack-built trainer from the pack manifest
+  (`trainer.binary`, resolved under the pack build directory) passed through
+  `FRAMEDAG_PACK_MANIFESTS` (or `FRAMEDAG_TRAINER_BIN` override).
 - Control plane training APIs, job storage/progress/logs, model auto-registration
   and model metadata injection remain generic platform services.
 
@@ -73,7 +75,8 @@ on success and exits nonzero with `LIBTORCH_E2E_FAILED` on failure.
 
 ## Playwright UI evidence
 
-Follow `docs/e2e/training-gpu/REPORT.md`; start the control plane with
-`FRAMEDAG_TRAINER_BIN` pointing at the pack-built trainer and the worker with
-the pack plugin directory. The script is `tests/playwright/training_gpu_e2e.js`
-and writes screenshots/report into `docs/e2e/training-gpu/` by default.
+Follow `docs/e2e/training-gpu/REPORT.md`; export the pack manifest via
+`FRAMEDAG_PACK_MANIFESTS` (or set `FRAMEDAG_TRAINER_BIN` to the pack-built
+trainer) and start the worker with the pack plugin directory. The script is
+`tests/playwright/training_gpu_e2e.js` and writes screenshots/report into
+`docs/e2e/training-gpu/` by default.

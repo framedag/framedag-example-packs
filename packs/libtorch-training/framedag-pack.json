@@ -18,6 +18,13 @@
       "torch/bin/framedag_trainer"
     ]
   },
+  "trainer": {
+    "runtime": "libtorch",
+    "framework": "libtorch",
+    "protocol": "framedag-trainer-v1",
+    "binary": "torch/bin/framedag_trainer",
+    "description": "Pack-built LibTorch classification trainer (job.json -> progress/metrics/result.json)"
+  },
   "operators": [
     {
       "id": "torch.classifier",
@@ -29,7 +36,20 @@
         "classification",
         "event_v1"
       ],
-      "native": true
+      "native": true,
+      "modelBinding": {
+        "runtime": "libtorch",
+        "framework": "libtorch",
+        "format": "pt",
+        "inputs": {
+          "labels": "$labels",
+          "num_classes": "$labelCount",
+          "architecture": "$backendOptions.architecture",
+          "input_size": "$backendOptions.inputSize",
+          "model_path": "$path",
+          "device": "$device"
+        }
+      }
     }
   ],
   "docs": [

@@ -26,8 +26,9 @@ validate` rejects them). Each pack manifest declares `notices` and
 | Pack | Component | License / notes |
 | --- | --- | --- |
 | `example.onnx-inference` | ONNX Runtime C++ SDK | MIT; linked into the pack-built `libframedag_plugin_ort.so` |
+| `example.openvino-inference` | OpenVINO runtime SDK | Apache-2.0; linked into the pack-built `libframedag_plugin_openvino.so` |
+| `example.tensorrt-inference` | TensorRT + NVIDIA CUDA runtime | TensorRT/CUDA are NVIDIA proprietary and user-installed |
 | `example.libtorch-training` | LibTorch (PyTorch C++ distribution) and CUDA runtime | BSD-3-Clause; CUDA/NVIDIA runtime components are proprietary and user-installed |
-| `example.onnx-inference` (optional checks) | OpenVINO / TensorRT platform plugins | Apache-2.0 / NVIDIA proprietary (user-installed) |
 
 The plugin source in each pack is Apache-2.0; SDK libraries are not committed
 to this repository.

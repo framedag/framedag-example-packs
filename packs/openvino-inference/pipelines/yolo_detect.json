@@ -1,0 +1,34 @@
+{
+  "id": "ov-yolo-metadata-e2e",
+  "name": "ov.yolo_detect metadata injection inference",
+  "execution_mode": "strict_deterministic",
+  "nodes": [
+    {
+      "id": "src",
+      "type": "source.test_pattern",
+      "inputs": {}
+    },
+    {
+      "id": "yolo",
+      "type": "ov.yolo_detect",
+      "inputs": {
+        "model_id": "__YOLO_MODEL_ID__",
+        "input_width": 64,
+        "input_height": 64,
+        "conf": 0.25,
+        "labels": [
+          "ok_part",
+          "defect"
+        ],
+        "device": "cpu",
+        "precision": "fp32"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "src:frame",
+      "to": "yolo:frame"
+    }
+  ]
+}

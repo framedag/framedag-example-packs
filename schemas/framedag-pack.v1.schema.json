@@ -154,6 +154,46 @@
             "type": "boolean",
             "default": false,
             "description": "Operator is built from this pack native/ sources via the build step and loaded as a .so by the worker plugin loader; no Python source is registered."
+          },
+          "modelBinding": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Declarative mapping from uploaded model metadata to operator input parameters; avoids platform prefix-specific metadata injection.",
+            "required": [
+              "runtime",
+              "framework",
+              "inputs"
+            ],
+            "properties": {
+              "runtime": {
+                "type": "string",
+                "minLength": 1
+              },
+              "framework": {
+                "type": "string",
+                "minLength": 1
+              },
+              "format": {
+                "type": "string",
+                "minLength": 1
+              },
+              "defaultDevice": {
+                "type": "string",
+                "minLength": 1
+              },
+              "defaultPrecision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "inputs": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
           }
         },
         "anyOf": [
@@ -315,6 +355,38 @@
             "minLength": 1
           },
           "uniqueItems": true
+        }
+      }
+    },
+    "trainer": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional external trainer declaration for the platform training job protocol.",
+      "required": [
+        "runtime",
+        "binary"
+      ],
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "framework": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "binary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Executable path relative to the pack build directory."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }

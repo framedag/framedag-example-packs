@@ -17,10 +17,11 @@ FrameDAG C ABI and run them through the platform end-to-end.
     plugin so the platform worker does not depend on ONNX Runtime headers.
 - `native/src/OrtBackend.{h,cpp}` — session options / Execution Provider
   normalization and CPU fallback.
-- `native/src/InferenceCommon.{h,cpp}` — self-contained preprocessing,
-  YOLO decode/NMS and classification helpers.
-- `native/CMakeLists.txt` — standalone CMake project producing
-  `build/onnx/plugins/libframedag_plugin_ort.so`.
+- Shared preprocessing/YOLO decode/classification helpers come from the
+  FrameDAG C++ SDK (`libs/framedag_sdk/framedag_inference.h` +
+  `libframedag_sdk.a`), not duplicated in this pack.
+- `native/CMakeLists.txt` — standalone CMake project linking the FrameDAG C++
+  SDK and producing `build/onnx/plugins/libframedag_plugin_ort.so`.
 - `scripts/build_native.sh` — builds the plugin using the platform C ABI headers
   and the ONNX Runtime SDK (`FRAMEDAG_ORT_DIR`, platform build cache, or
   `third_party/onnxruntime`). `scripts/setup_ort_sdk.sh` can download the SDK
@@ -31,8 +32,8 @@ FrameDAG C ABI and run them through the platform end-to-end.
   and image-graph bridge templates.
 - `tests/test_onnx_e2e.py` — platform e2e test.
 
-`ov.*` and `trt.*` optional operators are still platform-provided plugins; the
-e2e test exercises them when built.
+`ov.*` and `trt.*` operators live in their separate packs
+(`example.openvino-inference` / `example.tensorrt-inference`).
 
 ## Build and run
 
@@ -81,5 +82,4 @@ The test prints `ONNX_E2E_OK ...` and verifies:
    `inference.classification`, `algorithm.measurement`, `rule.zone_intrusion`,
    `quality.judgement`);
 5. classifier-only and image-graph bridge DAGs;
-6. optional OpenVINO / TensorRT plugin inference when those platform plugins
-   are built.
+6. Event v1 source attribution from the plugin's `inference_runs`.
