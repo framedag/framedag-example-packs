@@ -3,20 +3,33 @@
   "id": "example.libtorch-training",
   "name": "LibTorch Training and Inference Example Pack",
   "version": "0.1.0",
-  "description": "E2E example/test pack for FrameDAG LibTorch training workflow and torch.classifier inference: dataset upload, trainer execution, model registration, deployment and Event v1.",
+  "description": "From-scratch LibTorch training and inference pack: native C++ trainer + torch.classifier plugin source, dataset upload, training job execution, model registration, deployment and Event v1 e2e verification.",
   "license": "Apache-2.0",
   "requires": {
     "framedag": ">=0.1.0",
     "sdk": "framedag-sandbox>=0.1.0",
     "python": ">=3.10"
   },
+  "build": {
+    "script": "scripts/build_native.sh",
+    "description": "Compile libframedag_plugin_torch.so and framedag_trainer from native/ sources using the FrameDAG C ABI headers and LibTorch SDK.",
+    "outputs": [
+      "torch/plugins/libframedag_plugin_torch.so",
+      "torch/bin/framedag_trainer"
+    ]
+  },
   "operators": [
     {
       "id": "torch.classifier",
-      "builtin": true,
       "name": "LibTorch Image Classification",
-      "description": "Platform built-in LibTorch native/TorchScript classifier operator.",
-      "capabilities": ["builtin", "libtorch", "classification", "event_v1"]
+      "description": "Pack-built native LibTorch/TorchScript classifier plugin with classification events.",
+      "capabilities": [
+        "native_plugin",
+        "libtorch",
+        "classification",
+        "event_v1"
+      ],
+      "native": true
     }
   ],
   "docs": [
@@ -37,7 +50,11 @@
       "kind": "e2e",
       "path": "tests/test_libtorch_e2e.py",
       "description": "Start control plane + worker + framedag_trainer, create dataset, run training job, register model, deploy torch.classifier and verify inference events.",
-      "requires": ["platform_build", "libtorch", "framedag_trainer"]
+      "requires": [
+        "platform_build",
+        "libtorch",
+        "framedag_trainer"
+      ]
     },
     {
       "name": "libtorch_model_api_workflow_cpp",

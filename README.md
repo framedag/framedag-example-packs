@@ -1,10 +1,10 @@
 # FrameDAG Example Packs
 
 Optional external operator packs for [FrameDAG](https://github.com/framedag/framedag-platform).
-These packs validate FrameDAG's generic Python extension capability
-(`python.custom_op`, `params`, multi-input, Event v1, artifacts). They are
-**not built into the FrameDAG platform core** and are not required to build or
-run FrameDAG.
+These packs validate FrameDAG's generic extension capabilities: Python custom
+operators (`python.custom_op`, `params`, multi-input, Event v1, artifacts) and
+native C ABI plugins/trainers (ONNX Runtime, LibTorch). They are **not built
+into the FrameDAG platform core** and are not required to build or run FrameDAG.
 
 ## Packs
 
@@ -13,8 +13,8 @@ run FrameDAG.
 | SAM prompt segmentation | `foundation.sam` | `sam_segment_py` | `packs/sam/requirements.txt` | `packs/sam/README.md` |
 | VGGT multi-view reconstruction | `foundation.vggt` | `vggt_reconstruct_py` | `packs/vggt/requirements.txt` | `packs/vggt/README.md` |
 | 4D Gaussian Splatting | `foundation.fourdgs` | `fourdgs_reconstruct_py` | `packs/fourdgs/requirements.txt` | `packs/fourdgs/README.md` |
-| ONNX Runtime inference e2e tests | `example.onnx-inference` | `ort.yolo_detect`, `ort.classifier` (builtin) | platform runtime | `packs/onnx-inference/README.md` |
-| LibTorch training/inference e2e tests | `example.libtorch-training` | `torch.classifier` (builtin) | platform LibTorch build | `packs/libtorch-training/README.md` |
+| ONNX Runtime native inference plugin + e2e | `example.onnx-inference` | `ort.yolo_detect`, `ort.classifier` (native plugin built from pack source) | ONNX Runtime SDK (`FRAMEDAG_ORT_DIR`) + OpenCV/nlohmann_json | `packs/onnx-inference/README.md` |
+| LibTorch native plugin + trainer + e2e | `example.libtorch-training` | `torch.classifier` (native plugin built from pack source) | LibTorch SDK (`FRAMEDAG_LIBTORCH_DIR`) + OpenCV/nlohmann_json | `packs/libtorch-training/README.md` |
 
 Detailed guides:
 
@@ -72,15 +72,23 @@ Manifest fields:
   attribution), printed on `register`.
 - `operators[]` — `id` (matches `@operator(...)` for Python operators),
   `description`; external Python operators set `entry` (single-file Python entry
-  within the pack, ≤512 KiB for the Phase-1 custom-operator registry), while
-  builtin platform operators set `"builtin": true` (and optional `"optional": true`).
-  Optional fields: `defaults` (`timeout_ms`, `max_inputs`, `state_key`),
-  `capabilities`, `paramsSchema`.
+  within the pack, ≤512 KiB for the Phase-1 custom-operator registry), pack-built
+  native plugin operators set `"native": true`, and platform supplied operators
+  set `"builtin": true` (with optional `"optional": true`). Optional fields:
+  `defaults` (`timeout_ms`, `max_inputs`, `state_key`), `capabilities`,
+  `paramsSchema`.
+- `build` — optional native build step run before e2e: `script` (pack-relative
+  executable script; `.py`/`.sh` supported), optional `description` and
+  `outputs` (paths relative to the pack `build/` directory). The tool passes
+  `FRAMEDAG_PLATFORM_DIR`, `FRAMEDAG_BUILD_DIR`, `FRAMEDAG_PACK_DIR`,
+  `FRAMEDAG_PACK_ID` and `FRAMEDAG_PACK_BUILD_DIR` to the script.
 - `tests[]` — test entrypoints: `name`, `kind` (`e2e` default, or `manual`),
   `path` (pack-relative `.py` for e2e; other files allowed for manual tests),
-  optional `description` / `requires`. `framedag_pack.py e2e` runs `kind=e2e`
-  tests with `FRAMEDAG_PLATFORM_DIR`, `FRAMEDAG_BUILD_DIR`, `FRAMEDAG_PACK_DIR`
-  and `FRAMEDAG_EXAMPLE_PACKS_ROOT` set.
+  optional `description` / `requires`. `framedag_pack.py e2e` first runs each
+  selected pack's `build` step (unless `--skip-build`), then runs `kind=e2e`
+  tests with `FRAMEDAG_PLATFORM_DIR`, `FRAMEDAG_BUILD_DIR`, `FRAMEDAG_PACK_DIR`,
+  `FRAMEDAG_PACK_ID`, `FRAMEDAG_PACK_BUILD_DIR` and
+  `FRAMEDAG_EXAMPLE_PACKS_ROOT` set.
 - `python.requirements` — declarative dependency list; FrameDAG never runs
   `pip install` during deployment.
 - `assets.models` — optional `models.json` describing URIs/licenses and pinned
@@ -110,12 +118,20 @@ python3 tools/framedag_pack.py register \
 # dry-run / inspect what would be uploaded:
 python3 tools/framedag_pack.py register --dry-run
 
-# run complete pack e2e tests (e.g. ONNX Runtime / LibTorch examples)
+# build native pack artifacts (ONNX Runtime plugin / LibTorch plugin + trainer)
+python3 tools/framedag_pack.py build example.onnx-inference \
+  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+
+# build (automatically) and run complete pack e2e tests
 python3 tools/framedag_pack.py e2e --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+
+# reuse existing pack build artifacts
+python3 tools/framedag_pack.py e2e --skip-build
 ```
 
 Registration uploads each external Python operator's single entry source to
-`POST /v1/custom-operators` (builtin operator entries are skipped); FrameDAG's
+`POST /v1/custom-operators` (native/builtin operator entries are skipped; native
+plugins are loaded by the worker from their built plugin directory); FrameDAG's
 control plane then bundles the source into `python.custom_op` DAGs. For local development you can skip registration
 and point `python.custom_op` at `operator_dir = packs/<pack>/src` with
 `params` from the pack's example/config JSON.
@@ -155,9 +171,13 @@ FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1 \
   /opt/framedag-python/bin/python -m unittest discover -s tests -p 'test_*_example.py' -v
 ```
 
-The ONNX and LibTorch packs carry the extracted platform e2e test cases
-(`test_onnx_e2e.py` / `test_libtorch_e2e.py`), deterministic fixtures,
-pipeline templates, manual native/Playwright tests and recorded evidence.
+The ONNX and LibTorch packs are complete from-scratch native extension examples:
+`packs/onnx-inference/native` and `packs/libtorch-training/native` contain the
+C++ operator plugin source, backend/training implementation, CMake project and
+optional ABI exports. The platform worker loads the built `.so` via
+`--plugin-dir`, the control plane runs the pack-built `framedag_trainer` through
+`FRAMEDAG_TRAINER_BIN`, and `tools/framedag_pack.py e2e` verifies the full
+platform + pack path (including benchmark/capabilities/model metadata/events).
 
 VGGT-1B weights are CC-BY-NC-4.0 (non-commercial); enabling VGGT checks requires
 `FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1` in addition to

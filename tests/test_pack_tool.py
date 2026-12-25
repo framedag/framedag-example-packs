@@ -142,6 +142,7 @@ class PackToolTest(unittest.TestCase):
                 "assert os.environ.get('FRAMEDAG_PACK_DIR', '').endswith('toy')\n"
                 "assert os.environ.get('FRAMEDAG_PLATFORM_DIR')\n"
                 "assert os.environ.get('FRAMEDAG_BUILD_DIR')\n"
+                "assert os.environ.get('FRAMEDAG_PACK_BUILD_DIR', '').endswith('build')\n"
                 "print('TOY_E2E_OK')\n",
                 encoding="utf-8",
             )
@@ -152,6 +153,78 @@ class PackToolTest(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
             self.assertIn("TOY_E2E_OK", proc.stdout)
+            self.assertIn("e2e passed: 1 test(s)", proc.stdout)
+
+    def test_build_runs_declared_script_and_e2e_reuses_artifact(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="framedag_pack_build_test_") as td:
+            fake_root = Path(td)
+            pack_dir = fake_root / "packs" / "native_toy"
+            (pack_dir / "scripts").mkdir(parents=True)
+            (pack_dir / "tests").mkdir(parents=True)
+            (pack_dir / "framedag-pack.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "framedag.pack.v1",
+                        "id": "test.native-toy",
+                        "name": "Native Toy",
+                        "version": "0.1.0",
+                        "description": "toy native build pack",
+                        "license": "Apache-2.0",
+                        "requires": {
+                            "framedag": ">=0.1.0",
+                            "sdk": "framedag-sandbox>=0.1.0",
+                            "python": ">=3.10",
+                        },
+                        "build": {
+                            "script": "scripts/build.py",
+                            "outputs": ["artifacts/toy.txt"],
+                        },
+                        "operators": [
+                            {"id": "toy.native", "builtin": True, "description": "native"}
+                        ],
+                        "tests": [
+                            {"name": "native_e2e", "kind": "e2e", "path": "tests/test_native.py"}
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (pack_dir / "scripts" / "build.py").write_text(
+                "import os\n"
+                "from pathlib import Path\n"
+                "assert os.environ['FRAMEDAG_PLATFORM_DIR']\n"
+                "assert os.environ['FRAMEDAG_BUILD_DIR']\n"
+                "assert os.environ['FRAMEDAG_PACK_ID'] == 'test.native-toy'\n"
+                "out = Path(os.environ['FRAMEDAG_PACK_BUILD_DIR']) / 'artifacts'\n"
+                "out.mkdir(parents=True, exist_ok=True)\n"
+                "(out / 'toy.txt').write_text('built')\n"
+                "print('TOY_BUILD_OK')\n",
+                encoding="utf-8",
+            )
+            (pack_dir / "tests" / "test_native.py").write_text(
+                "import os\n"
+                "from pathlib import Path\n"
+                "built = Path(os.environ['FRAMEDAG_PACK_BUILD_DIR']) / 'artifacts' / 'toy.txt'\n"
+                "assert built.read_text() == 'built'\n"
+                "print('TOY_NATIVE_E2E_OK')\n",
+                encoding="utf-8",
+            )
+            platform = fake_root / "platform"
+            build = fake_root / "platform-build"
+            proc = run_tool(
+                "build", "test.native-toy", "--repo-root", str(fake_root),
+                "--platform-root", str(platform), "--build-dir", str(build),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertIn("TOY_BUILD_OK", proc.stdout)
+            self.assertIn("build completed: 1 pack(s)", proc.stdout)
+            proc = run_tool(
+                "e2e", "test.native-toy", "--repo-root", str(fake_root),
+                "--platform-root", str(platform), "--build-dir", str(build),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertIn("TOY_BUILD_OK", proc.stdout)
+            self.assertIn("TOY_NATIVE_E2E_OK", proc.stdout)
             self.assertIn("e2e passed: 1 test(s)", proc.stdout)
 
     def test_register_posts_sources_with_bearer_auth(self) -> None:

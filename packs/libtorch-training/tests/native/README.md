@@ -1,12 +1,17 @@
-# Native LibTorch workflow test (moved from framedag-platform)
+# Native LibTorch workflow test
 
-`test_libtorch_workflow.cpp` is the original C++ GTest case that validates
-`framedag_torch` training, model save/load and classification consistency
-(CPU and optional CUDA). It is preserved here as a manual/native test and is
-not executed by `framedag_pack.py e2e`, which runs the full platform-level
-`tests/test_libtorch_e2e.py` instead.
+`test_libtorch_workflow.cpp` validates the pack's `TorchModels` implementation:
+training convergence on a synthetic classification dataset, model save/load and
+CPU/CUDA inference consistency.
 
-To compile it against a built platform checkout, build the platform with
-LibTorch enabled (`-DFRAMEDAG_ENABLE_LIBTORCH=ON -DFRAMEDAG_LIBTORCH_DIR=...`)
-and link the test against `framedag_torch`, GTest, OpenCV and nlohmann_json
-using the platform `tests/test_support.h` helpers.
+It is built automatically by `packs/libtorch-training/native/CMakeLists.txt`
+when GTest is available:
+
+```bash
+python3 tools/framedag_pack.py build example.libtorch-training \
+  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+LD_LIBRARY_PATH=$HOME/Source/libtorch/lib:$LD_LIBRARY_PATH \
+  packs/libtorch-training/build/torch/bin/test_libtorch_workflow
+```
+
+The platform-level e2e test is `tests/test_libtorch_e2e.py`.

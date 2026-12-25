@@ -77,8 +77,27 @@ def main() -> int:
     platform_root, build_dir = resolve_platform(args)
     cp_bin = build_dir / "services" / "control_plane" / "framedag_control_plane"
     worker_bin = build_dir / "services" / "engine_worker" / "framedag_worker"
-    plugin_dir = build_dir / "plugins"
-    for path in (cp_bin, worker_bin, plugin_dir / "libframedag_plugin_ort.so"):
+    platform_plugin_dir = build_dir / "plugins"
+    pack_build_dir = Path(
+        os.environ.get("FRAMEDAG_PACK_BUILD_DIR") or (PACK_DIR / "build")
+    ).resolve()
+    pack_plugin_dir = pack_build_dir / "onnx" / "plugins"
+    pack_plugin = pack_plugin_dir / "libframedag_plugin_ort.so"
+    if not pack_plugin.exists():
+        build_env = dict(os.environ)
+        build_env["FRAMEDAG_PACK_DIR"] = str(PACK_DIR)
+        build_env["FRAMEDAG_PLATFORM_DIR"] = str(platform_root)
+        build_env["FRAMEDAG_BUILD_DIR"] = str(build_dir)
+        build_env["FRAMEDAG_PACK_BUILD_DIR"] = str(pack_build_dir)
+        built = subprocess.run(
+            ["bash", str(PACK_DIR / "scripts" / "build_native.sh")],
+            env=build_env,
+            check=False,
+        )
+        if built.returncode != 0:
+            print("ONNX_E2E_FAILED: native plugin build failed", file=sys.stderr)
+            return 2
+    for path in (cp_bin, worker_bin, platform_plugin_dir, pack_plugin):
         if not path.exists():
             print(
                 f"ERROR: required FrameDAG build artifact missing: {path} "
@@ -159,7 +178,9 @@ def main() -> int:
             [
                 str(worker_bin),
                 "--worker-id", "worker-onnx-e2e", "--ip", "127.0.0.1",
-                "--port", str(worker_port), "--plugin-dir", str(plugin_dir),
+                "--port", str(worker_port),
+                "--plugin-dir", str(platform_plugin_dir),
+                "--plugin-dir", str(pack_plugin_dir),
                 "--control", f"127.0.0.1:{grpc_port}",
             ],
             stdout=worker_log,

@@ -7,8 +7,9 @@
 Run via:
     python3 tools/framedag_pack.py e2e example.libtorch-training \
         --platform-root ../framedag-platform --build-dir ../framedag-platform/build
-The script starts a real FrameDAG control plane, worker and framedag_trainer
-from the built platform tree (which must be configured with LibTorch enabled).
+The script builds the pack native LibTorch plugin + framedag_trainer, starts a
+real FrameDAG control plane with FRAMEDAG_TRAINER_BIN pointing at the pack
+trainer, and starts a worker loading core + pack plugin directories.
 """
 
 import base64
@@ -55,7 +56,7 @@ PACK_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__
 REPO_ROOT = os.path.abspath(os.path.join(PACK_DIR, "..", ".."))
 
 
-def resolve_build_dir():
+def resolve_paths():
     import argparse
 
     ap = argparse.ArgumentParser()
@@ -67,20 +68,41 @@ def resolve_build_dir():
         or os.environ.get("FRAMEDAG_PLATFORM_DIR")
         or os.path.join(os.path.dirname(REPO_ROOT), "framedag-platform")
     )
-    return os.path.abspath(
+    build_dir = os.path.abspath(
         args.build_dir
         or os.environ.get("FRAMEDAG_BUILD_DIR")
         or os.path.join(platform, "build")
     )
+    return platform, build_dir
 
 
 def main():
-    build_dir = resolve_build_dir()
+    platform_root, build_dir = resolve_paths()
+    pack_build_dir = os.path.abspath(
+        os.environ.get("FRAMEDAG_PACK_BUILD_DIR") or os.path.join(PACK_DIR, "build")
+    )
+    trainer_bin = os.path.join(pack_build_dir, "torch/bin/framedag_trainer")
+    pack_plugin_dir = os.path.join(pack_build_dir, "torch/plugins")
+    pack_plugin = os.path.join(pack_plugin_dir, "libframedag_plugin_torch.so")
+    if not (os.path.exists(trainer_bin) and os.path.exists(pack_plugin)):
+        build_env = dict(os.environ)
+        build_env["FRAMEDAG_PACK_DIR"] = PACK_DIR
+        build_env["FRAMEDAG_PLATFORM_DIR"] = platform_root
+        build_env["FRAMEDAG_BUILD_DIR"] = build_dir
+        build_env["FRAMEDAG_PACK_BUILD_DIR"] = pack_build_dir
+        built = subprocess.run(
+            ["bash", os.path.join(PACK_DIR, "scripts", "build_native.sh")],
+            env=build_env, check=False,
+        )
+        if built.returncode != 0:
+            print("LIBTORCH_E2E_FAILED: native plugin/trainer build failed", file=sys.stderr)
+            return 2
     required = [
         os.path.join(build_dir, "services/control_plane/framedag_control_plane"),
         os.path.join(build_dir, "services/engine_worker/framedag_worker"),
-        os.path.join(build_dir, "services/trainer/framedag_trainer"),
-        os.path.join(build_dir, "plugins/libframedag_plugin_torch.so"),
+        os.path.join(build_dir, "plugins"),
+        trainer_bin,
+        pack_plugin,
     ]
     missing = [p for p in required if not os.path.exists(p)]
     if missing:
@@ -111,6 +133,8 @@ def main():
                 return e.code, raw
 
     try:
+        cp_env = dict(os.environ)
+        cp_env["FRAMEDAG_TRAINER_BIN"] = trainer_bin
         cp_log = open(os.path.join(data_dir, "cp.log"), "w")
         cp = subprocess.Popen(
             [
@@ -120,7 +144,7 @@ def main():
                 "--data-dir", data_dir, "--admin-user", "admin",
                 "--admin-password", "e2e-password-123", "--gb28181-disable",
             ],
-            stdout=cp_log, stderr=subprocess.STDOUT,
+            stdout=cp_log, stderr=subprocess.STDOUT, env=cp_env,
         )
         procs.append(cp)
         for _ in range(100):
@@ -139,7 +163,9 @@ def main():
             [
                 os.path.join(build_dir, "services/engine_worker/framedag_worker"),
                 "--worker-id", "worker-train-e2e", "--ip", "127.0.0.1",
-                "--port", str(worker_port), "--plugin-dir", os.path.join(build_dir, "plugins"),
+                "--port", str(worker_port),
+                "--plugin-dir", os.path.join(build_dir, "plugins"),
+                "--plugin-dir", pack_plugin_dir,
                 "--control", f"127.0.0.1:{grpc_port}",
             ],
             stdout=worker_log, stderr=subprocess.STDOUT, env=env,

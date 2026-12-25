@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -16,9 +17,35 @@
 #include <opencv2/imgproc.hpp>
 
 #include "TorchModels.h"
-#include "test_support.h"
 
-using namespace framedag_test;
+namespace {
+
+class TempDir {
+public:
+    explicit TempDir(const char* prefix) {
+        std::string tmpl =
+            (std::filesystem::temp_directory_path() / (std::string(prefix) + "_XXXXXX")).string();
+        std::vector<char> buf(tmpl.begin(), tmpl.end());
+        buf.push_back('\0');
+        const char* created = ::mkdtemp(buf.data());
+        if (created) m_path = created;
+    }
+    ~TempDir() {
+        if (!m_path.empty()) {
+            std::error_code ec;
+            std::filesystem::remove_all(m_path, ec);
+        }
+    }
+    TempDir(const TempDir&) = delete;
+    TempDir& operator=(const TempDir&) = delete;
+    bool valid() const { return !m_path.empty(); }
+    const std::string& path() const { return m_path; }
+
+private:
+    std::string m_path;
+};
+
+} // namespace
 
 TEST(LibTorchWorkflowTest, TrainSaveLoadAndClassify) {
     TempDir dir("framedag_torch_test");

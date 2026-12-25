@@ -143,12 +143,17 @@
           "builtin": {
             "type": "boolean",
             "default": false,
-            "description": "Operator is provided by a FrameDAG platform plugin (e.g. ort.yolo_detect, torch.classifier); no external source is registered."
+            "description": "Operator is supplied by a platform plugin (e.g. optional OpenVINO/TensorRT); no external source is registered."
           },
           "optional": {
             "type": "boolean",
             "default": false,
             "description": "Optional builtin capability; e2e tests may skip when unavailable."
+          },
+          "native": {
+            "type": "boolean",
+            "default": false,
+            "description": "Operator is built from this pack native/ sources via the build step and loaded as a .so by the worker plugin loader; no Python source is registered."
           }
         },
         "anyOf": [
@@ -163,6 +168,16 @@
             ],
             "properties": {
               "builtin": {
+                "const": true
+              }
+            }
+          },
+          {
+            "required": [
+              "native"
+            ],
+            "properties": {
+              "native": {
                 "const": true
               }
             }
@@ -272,6 +287,34 @@
             },
             "uniqueItems": true
           }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional native build step (e.g. compile C++ plugins/trainer) run before pack e2e tests.",
+      "required": [
+        "script"
+      ],
+      "properties": {
+        "script": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Relative build script path (e.g. scripts/build_native.sh)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outputs": {
+          "type": "array",
+          "description": "Artifact paths (relative to the pack build directory) produced by the build script.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
         }
       }
     }

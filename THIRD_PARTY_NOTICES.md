@@ -21,6 +21,17 @@ Model weights/checkpoints must never be committed to this repository
 validate` rejects them). Each pack manifest declares `notices` and
 `usageRestrictions`, which are validated and printed on `register`.
 
+## Native SDKs used at build/run time (not bundled)
+
+| Pack | Component | License / notes |
+| --- | --- | --- |
+| `example.onnx-inference` | ONNX Runtime C++ SDK | MIT; linked into the pack-built `libframedag_plugin_ort.so` |
+| `example.libtorch-training` | LibTorch (PyTorch C++ distribution) and CUDA runtime | BSD-3-Clause; CUDA/NVIDIA runtime components are proprietary and user-installed |
+| `example.onnx-inference` (optional checks) | OpenVINO / TensorRT platform plugins | Apache-2.0 / NVIDIA proprietary (user-installed) |
+
+The plugin source in each pack is Apache-2.0; SDK libraries are not committed
+to this repository.
+
 ## Demo datasets / derived outputs
 
 | Data | License | Attribution |
