@@ -1,0 +1,49 @@
+{
+  "schema": "framedag.pack.v1",
+  "id": "foundation.sam",
+  "name": "SAM Prompt Segmentation Example",
+  "version": "0.1.0",
+  "description": "External FrameDAG example operator using SlimSAM/SAM ONNX models for prompt-based segmentation.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sandbox>=0.1.0",
+    "python": ">=3.10"
+  },
+  "operators": [
+    {
+      "id": "sam_segment_py",
+      "entry": "src/sam_segment_py.py",
+      "name": "SAM Prompt Segmentation",
+      "description": "Prompt-based segmentation with ONNX Runtime SlimSAM/SAM; box/point prompts or prompts from detections.",
+      "defaults": {
+        "timeout_ms": 120000
+      },
+      "capabilities": [
+        "single_frame",
+        "prompts",
+        "annotations",
+        "event_v1",
+        "artifacts"
+      ]
+    }
+  ],
+  "python": {
+    "requirements": "requirements.txt"
+  },
+  "assets": {
+    "models": "assets/models.json"
+  },
+  "docs": [
+    {
+      "name": "SAM and VGGT example guide",
+      "path": "README.md"
+    }
+  ],
+  "examples": [
+    {
+      "name": "box_prompt",
+      "path": "examples/sam_box_prompt.json"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+FrameDAG Example Packs
+Copyright (C) 2026 FrameDAG Platform
+
+This repository contains optional example operator packs for FrameDAG
+(framedag-example-packs). Pack Python source code and tooling are licensed
+under Apache-2.0 (see LICENSE). Third-party models, checkpoints, reference
+repositories and demo datasets referenced by individual packs remain under
+their own upstream licenses and are not relicensed by Apache-2.0.
+
+See NOTICE.md, THIRD_PARTY_NOTICES.md and LICENSES/ for provenance, license
+texts and usage restrictions (including the non-commercial CC-BY-NC-4.0
+VGGT-1B checkpoint, which is not bundled in this repository).

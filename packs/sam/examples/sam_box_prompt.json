@@ -1,0 +1,14 @@
+{
+  "operator": "sam_segment_py",
+  "operator_dir": "packs/sam/src",
+  "timeout_ms": 120000,
+  "params": {
+    "model_dir": "/opt/framedag-models/slimsam",
+    "encoder_path": "/opt/framedag-models/slimsam/vision_encoder.onnx",
+    "decoder_path": "/opt/framedag-models/slimsam/prompt_encoder_mask_decoder.onnx",
+    "device": "cpu",
+    "box": [180, 110, 460, 330],
+    "label": "widget",
+    "mask_output_dir": "/tmp/framedag_sam_masks"
+  }
+}

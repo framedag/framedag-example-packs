@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.venv/
+dist/
+build/
+*.egg-info/
+*.pem
+# Model weights/checkpoints must be downloaded separately and never committed.
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf

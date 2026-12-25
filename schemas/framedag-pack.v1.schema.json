@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://framedag.com/schemas/framedag-pack.v1.schema.json",
+  "title": "FrameDAG Example Pack Manifest (v1)",
+  "description": "Manifest for an installable FrameDAG operator pack. A pack directory contains this file plus its source, requirements, docs, examples and optional asset metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "version",
+    "description",
+    "license",
+    "requires",
+    "operators"
+  ],
+  "properties": {
+    "schema": {
+      "const": "framedag.pack.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+      "description": "Globally unique lower-case pack id, e.g. foundation.fourdgs."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$",
+      "description": "Semantic version of the pack."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SPDX license expression for pack code; model/dataset licenses are recorded separately in assets.models/NOTICE."
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["framedag", "sdk", "python"],
+      "properties": {
+        "framedag": {"type": "string", "minLength": 1},
+        "sdk": {"type": "string", "minLength": 1},
+        "python": {"type": "string", "minLength": 1}
+      }
+    },
+    "operators": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "entry", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$",
+            "description": "Operator name registered by @operator(...) and used in DAG node inputs.operator."
+          },
+          "entry": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Python entry file relative to the pack directory."
+          },
+          "name": {"type": "string"},
+          "description": {"type": "string", "minLength": 1},
+          "defaults": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 300000},
+              "max_inputs": {"type": "integer", "minimum": 1, "maximum": 16},
+              "state_key": {"type": "string"}
+            }
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "uniqueItems": true
+          },
+          "paramsSchema": {
+            "type": "string",
+            "description": "Optional JSON Schema for the node's params object, relative to the pack directory."
+          }
+        }
+      }
+    },
+    "python": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirements": {
+          "type": "string",
+          "description": "Optional requirements.txt path relative to the pack directory. Declarative only: FrameDAG does not auto-install dependencies on deploy."
+        }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": {
+          "type": "string",
+          "description": "Optional models.json path relative to the pack directory; lists model URIs/licenses without bundling weights."
+        },
+        "checksums": {
+          "type": "string",
+          "description": "Optional SHA256SUMS-style file path relative to the pack directory; paths inside are relative to that file's directory."
+        }
+      }
+    },
+    "docs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

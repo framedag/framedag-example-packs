@@ -1,0 +1,51 @@
+{
+  "schema": "framedag.pack.v1",
+  "id": "foundation.vggt",
+  "name": "VGGT Multi-View Reconstruction Example",
+  "version": "0.1.0",
+  "description": "External FrameDAG example operator using VGGT-1B for multi-frame/multi-view 3D reconstruction.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sandbox>=0.1.0",
+    "python": ">=3.10"
+  },
+  "operators": [
+    {
+      "id": "vggt_reconstruct_py",
+      "entry": "src/vggt_reconstruct_py.py",
+      "name": "VGGT Multi-View Reconstruction",
+      "description": "Stateful multi-frame/multi-view VGGT-1B reconstruction producing cameras, depth stats, PLY/GLB and camera-pose JSON.",
+      "defaults": {
+        "timeout_ms": 240000,
+        "max_inputs": 2
+      },
+      "capabilities": [
+        "multi_input",
+        "stateful",
+        "windowed",
+        "annotations",
+        "event_v1",
+        "artifacts"
+      ]
+    }
+  ],
+  "python": {
+    "requirements": "requirements.txt"
+  },
+  "assets": {
+    "models": "assets/models.json"
+  },
+  "docs": [
+    {
+      "name": "SAM and VGGT example guide",
+      "path": "README.md"
+    }
+  ],
+  "examples": [
+    {
+      "name": "multi_view_two_inputs",
+      "path": "examples/vggt_multi_view.json"
+    }
+  ]
+}

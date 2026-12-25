@@ -1,0 +1,13 @@
+{
+  "schema": "framedag.pack.models.v1",
+  "models": [
+    {
+      "id": "slimsam-77-uniform",
+      "name": "SlimSAM-77-uniform ONNX",
+      "uri": "https://hf-mirror.com/Xenova/slimsam-77-uniform/resolve/main/onnx/vision_encoder.onnx",
+      "license": "Apache-2.0 (verify upstream model card and exact artifacts)",
+      "required": true,
+      "notes": "Also download onnx/prompt_encoder_mask_decoder.onnx from the same repository; not bundled."
+    }
+  ]
+}

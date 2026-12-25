@@ -1,0 +1,56 @@
+{
+  "schema": "framedag.pack.v1",
+  "id": "foundation.fourdgs",
+  "name": "4D Gaussian Splatting Example",
+  "version": "0.1.0",
+  "description": "External FrameDAG example operator for single-view and multi-view 4D Gaussian Splatting dynamic reconstruction and preview.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sandbox>=0.1.0",
+    "python": ">=3.10"
+  },
+  "operators": [
+    {
+      "id": "fourdgs_reconstruct_py",
+      "entry": "src/fourdgs_reconstruct_py.py",
+      "name": "4D Gaussian Splatting Reconstruction",
+      "description": "Single-view/multi-view 4DGS with gsplat Fourier-trajectory Gaussians, dynamic artifacts and preview video.",
+      "defaults": {
+        "timeout_ms": 300000,
+        "max_inputs": 4
+      },
+      "capabilities": [
+        "multi_input",
+        "stateful",
+        "offline_video",
+        "annotations",
+        "event_v1",
+        "artifacts",
+        "video_preview"
+      ]
+    }
+  ],
+  "python": {
+    "requirements": "requirements.txt"
+  },
+  "assets": {
+    "checksums": "demo/inputs/SHA256SUMS"
+  },
+  "docs": [
+    {
+      "name": "4DGS example guide",
+      "path": "README.md"
+    }
+  ],
+  "examples": [
+    {
+      "name": "single_view_dnerf_bouncingballs",
+      "path": "demo/configs/single_view_dnerf_bouncingballs.json"
+    },
+    {
+      "name": "multi_view_mv4d_rabbit",
+      "path": "demo/configs/multi_view_mv4d_rabbit.json"
+    }
+  ]
+}

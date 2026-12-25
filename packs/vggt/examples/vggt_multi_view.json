@@ -1,0 +1,16 @@
+{
+  "operator": "vggt_reconstruct_py",
+  "operator_dir": "packs/vggt/src",
+  "max_inputs": 2,
+  "timeout_ms": 240000,
+  "params": {
+    "model_path": "/opt/framedag-models/vggt-1b/model.safetensors",
+    "code_dir": "/opt/framedag-models/vggt-src",
+    "device": "cuda",
+    "dtype": "bf16",
+    "num_frames": 2,
+    "preprocess_mode": "pad",
+    "max_points": 4000,
+    "output_dir": "/tmp/framedag_vggt_output"
+  }
+}

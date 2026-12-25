@@ -1,0 +1,21 @@
+{
+  "schema": "framedag.pack.models.v1",
+  "models": [
+    {
+      "id": "vggt-1b-checkpoint",
+      "name": "VGGT-1B model.safetensors",
+      "uri": "https://www.modelscope.cn/models/facebook/VGGT-1B/resolve/master/model.safetensors",
+      "license": "CC-BY-NC-4.0",
+      "required": true,
+      "notes": "Non-commercial checkpoint; not bundled. Do not redistribute with commercial products."
+    },
+    {
+      "id": "vggt-reference-source",
+      "name": "facebookresearch/vggt reference source",
+      "uri": "https://github.com/facebookresearch/vggt",
+      "license": "see upstream LICENSE (review pinned commit)",
+      "required": true,
+      "notes": "Clone separately; not vendored."
+    }
+  ]
+}
