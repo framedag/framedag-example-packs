@@ -41,7 +41,22 @@
     "license": {
       "type": "string",
       "minLength": 1,
-      "description": "SPDX license expression for pack code; model/dataset licenses are recorded separately in assets.models/NOTICE."
+      "description": "SPDX license expression for pack code; model/dataset licenses are recorded separately in assets.models/NOTICE.md."
+    },
+    "notices": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path relative to the repository root to the third-party provenance/notice document (e.g. NOTICE.md)."
+    },
+    "usageRestrictions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Human-readable usage restrictions for bundled/referenced third-party models, datasets or code (e.g. non-commercial checkpoint)."
     },
     "requires": {
       "type": "object",
@@ -110,7 +125,7 @@
       "properties": {
         "models": {
           "type": "string",
-          "description": "Optional models.json path relative to the pack directory; lists model URIs/licenses without bundling weights."
+          "description": "Optional models.json path relative to the pack directory; lists model URIs/licenses/revisions/SHA256 without bundling weights."
         },
         "checksums": {
           "type": "string",

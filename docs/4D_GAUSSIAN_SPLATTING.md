@@ -257,6 +257,9 @@ python3 tools/framedag_pack.py register --dry-run
 python3 tools/framedag_pack.py validate
 python3 packs/fourdgs/scripts/prepare_fourdgs_demo.py --verify-only
 
+# License notice bundle + input/output checksum verification
+./scripts/package-notices.sh --check
+
 # Pack tooling tests (stdlib only)
 python3 -m unittest discover -s tests -p 'test_pack_tool.py' -v
 
@@ -271,7 +274,7 @@ FRAMEDAG_ENABLE_RESEARCH_MODELS=1 \
 - 单视图 D-NeRF 与多视图 MV4DBench 的完整 4DGS 训练、产物（PLY/GLB、
   `framedag.4dgs.v1` JSON、相机 JSON、预览 MP4、对比图）与 Event v1；
 - 清单校验、源大小限制（≤512 KiB，适配平台 Phase-1 自定义算子注册表）、
-  模型权重禁提交策略、演示输入 SHA-256 校验。
+  模型权重禁提交策略、演示输入与输出 SHA-256 校验、许可通知包校验。
 
 ## 6. 运行环境与依赖
 
@@ -304,4 +307,4 @@ uv pip install --python /opt/framedag-python/bin/python \
 3. **相机依赖**：真实数据需要相机位姿；`pose_mode="vggt"` 虽已接入但动态场景下 VGGT 位姿/尺度仍可能不稳，
    生产建议使用标定文件或 COLMAP / 数据集自带 poses。
 4. **资源**：`gsplat` 需要 CUDA；更高分辨率/更多高斯会显著增加显存与时间；测试无 GPU 时自动跳过。
-5. **数据许可**：MV4DBench 为 CC-BY-4.0（需署名 MV4DBench / SnoopyFan）；D-NeRF `bouncingballs` 片段来自 ModelScope `Damo_XR_Lab/D_NeRF_Dataset`（数据集元数据声明 Apache-2.0），仓库仅提交演示所需小片段；派生输出同受原始数据许可约束。完整来源、署名与许可说明见 [`../NOTICE.md`](../NOTICE.md)。
+5. **数据许可**：MV4DBench 为 CC-BY-4.0（需署名 MV4DBench / SnoopyFan）；D-NeRF `bouncingballs` 片段来自 ModelScope `Damo_XR_Lab/D_NeRF_Dataset`（数据集元数据声明 Apache-2.0，核查日期 2026-12-25），仓库仅提交演示所需小片段；派生输出同受原始数据许可约束。输入与输出校验和分别见 `packs/fourdgs/demo/inputs/SHA256SUMS`、`packs/fourdgs/demo/outputs/SHA256SUMS`。完整来源、署名与许可说明见 [`../NOTICE.md`](../NOTICE.md)。

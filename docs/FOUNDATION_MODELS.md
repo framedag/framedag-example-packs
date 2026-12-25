@@ -72,7 +72,9 @@ Output is appended to `annotations.segmentations`:
 Tested model: `Xenova/slimsam-77-uniform` ONNX (`vision_encoder.onnx` ~22 MB,
 `prompt_encoder_mask_decoder.onnx` ~16 MB). Larger SAM ViT-B/L/H checkpoints
 use the same encoder/decoder input/output convention and can be substituted via
-`encoder_path`/`decoder_path`.
+`encoder_path`/`decoder_path`. SlimSAM/SAM are published under Apache-2.0; the
+exact downloaded ONNX files are SHA256-pinned in
+`packs/sam/assets/models.json` (verify hashes after downloading).
 
 ### VGGT: `operator = vggt_reconstruct_py`
 
@@ -127,10 +129,14 @@ CC-BY-NC-4.0 (non-commercial); see the upstream VGGT README for commercial-use
 checkpoint options.
 
 > **License warning:** VGGT-1B weights are non-commercial (CC-BY-NC-4.0) and
-> are not bundled in this repository. Do not redistribute them with commercial
-> products. The `facebookresearch/vggt` reference repository updated its license
-> in July 2025 to permit commercial use (excluding military applications); pin
-> and review the exact commit's LICENSE before use. See
+> are not bundled in this repository; the tested checkpoint SHA256 is pinned in
+> `packs/vggt/assets/models.json`. Do not redistribute them with commercial
+> products. The `facebookresearch/vggt` reference repository is pinned at commit
+> `a288dd0f14786c93483e45524328726ab7b1b4ce`; its `LICENSE.txt` is the VGGT
+> License v1 (2025-07-29), which permits use/distribution (including commercial)
+> subject to Meta Acceptable Use Policy prohibitions (e.g. military/warfare and
+> ITAR-related uses) and requires passing along a copy of the license when
+> redistributed. Re-verify `LICENSE.txt` when changing the commit. See
 > [`../NOTICE.md`](../NOTICE.md) for the full provenance and licensing summary
 > of SAM/SlimSAM, VGGT and the 4DGS demo datasets.
 >

@@ -13,6 +13,7 @@ lives in `packs/fourdgs/src/fourdgs_reconstruct_py.py`.
 - Dataset attribution, licenses and derived-output constraints: see [`../../../NOTICE.md`](../../NOTICE.md);
   license texts are in the repository-level `LICENSES/` directory (`CC-BY-4.0.txt`, `Apache-2.0.txt`).
 - `inputs/SHA256SUMS`: checksums of the committed demo inputs (verify with `--verify-only`).
+- `outputs/SHA256SUMS`: checksums of the committed demo outputs (verified by `scripts/package-notices.sh --check`).
 - `configs/`: `python.custom_op` configs (`operator = fourdgs_reconstruct_py`, algorithm settings under `params`).
 - `outputs/`: committed demo outputs (PLY/GLB, `framedag.4dgs.v1` JSON, cameras, preview MP4, contact sheet,
   event JSON) produced by the demo runner script. Derived outputs remain subject to the corresponding

@@ -4,19 +4,22 @@ This document summarizes third-party software, models, datasets and assets
 referenced by `framedag-example-packs`. It supplements (and does not replace)
 each upstream project's license text. Pack Python source is Apache-2.0; the
 third-party artifacts below are not relicensed by Apache-2.0 and are not
-bundled unless explicitly committed as small demo clips.
+bundled unless explicitly committed as small demo clips. `NOTICE.md` is the
+source of truth for provenance, pinned revisions/checksums and usage
+restrictions; this file indexes component-level obligations.
 
 ## Models / checkpoints (not bundled)
 
 | Pack | Artifact | License / obligation |
 | --- | --- | --- |
-| `foundation.sam` | `Xenova/slimsam-77-uniform` ONNX (SAM/SlimSAM) | Apache-2.0 per upstream; verify model card and upstream repository |
-| `foundation.vggt` | `facebook/VGGT-1B` (`model.safetensors`) | **CC-BY-NC-4.0 (non-commercial)**; see `NOTICE.md` |
-| `foundation.vggt` | `facebookresearch/vggt` reference package | Review the pinned commit LICENSE; not vendored |
+| `foundation.sam` | `Xenova/slimsam-77-uniform` ONNX (SAM/SlimSAM) | Apache-2.0; exact artifact SHA256s pinned in `packs/sam/assets/models.json` |
+| `foundation.vggt` | `facebook/VGGT-1B` (`model.safetensors`) | **CC-BY-NC-4.0 (non-commercial)**; SHA256 pinned in `packs/vggt/assets/models.json`; see `NOTICE.md` |
+| `foundation.vggt` | `facebookresearch/vggt` reference package | VGGT License v1 (2025-07-29) with Acceptable Use Policy restrictions; pinned commit `a288dd0f14786c93483e45524328726ab7b1b4ce`; not vendored |
 
 Model weights/checkpoints must never be committed to this repository
 (`.gitignore` blocks common weight suffixes and `tools/framedag_pack.py
-validate` rejects them).
+validate` rejects them). Each pack manifest declares `notices` and
+`usageRestrictions`, which are validated and printed on `register`.
 
 ## Demo datasets / derived outputs
 
@@ -27,8 +30,9 @@ validate` rejects them).
 
 Derived outputs under `packs/fourdgs/demo/outputs/` (contact sheets containing
 GT frames, preview MP4s, PLY/GLB/4DGS JSON) remain subject to the corresponding
-dataset licenses and attribution requirements. See `NOTICE.md` for details and
-`packs/fourdgs/demo/inputs/SHA256SUMS` for checksums.
+dataset licenses and attribution requirements. See `NOTICE.md` for details;
+checksums are recorded in `packs/fourdgs/demo/inputs/SHA256SUMS` and
+`packs/fourdgs/demo/outputs/SHA256SUMS`.
 
 ## Python runtime dependencies (not vendored)
 
@@ -56,7 +60,11 @@ license texts for any bundled runtime.
 Include in any distribution of this repository or its packs:
 
 - `LICENSE`, `NOTICE`, `NOTICE.md`, `THIRD_PARTY_NOTICES.md`, `LICENSES/`
+- Run `./scripts/package-notices.sh --check` before release (verifies required
+  files, demo input/output checksums and absence of committed model weights)
 - CC-BY-4.0 attribution for MV4DBench / SnoopyFan and D-NeRF / ModelScope
   when demo data/outputs are included
 - No model checkpoints unless the upstream license permits redistribution;
   VGGT-1B (CC-BY-NC-4.0) must not be bundled for commercial distribution
+- Include a copy of the VGGT License v1 text if the pinned VGGT reference
+  source is redistributed

@@ -31,6 +31,10 @@ manifest (schema: [schemas/framedag-pack.v1.schema.json](schemas/framedag-pack.v
   "name": "4D Gaussian Splatting Example",
   "version": "0.1.0",
   "license": "Apache-2.0",
+  "notices": "NOTICE.md",
+  "usageRestrictions": [
+    "Demo inputs and derived outputs remain subject to upstream dataset licenses (MV4DBench CC-BY-4.0; D-NeRF/ModelScope Apache-2.0)."
+  ],
   "requires": {
     "framedag": ">=0.1.0",
     "sdk": "framedag-sandbox>=0.1.0",
@@ -56,14 +60,23 @@ Manifest fields:
 
 - `schema` — fixed `"framedag.pack.v1"`.
 - `id` / `version` — unique pack id and semver; operator ids are globally unique.
+- `license` — SPDX expression for pack code (e.g. `Apache-2.0`); model/dataset
+  licenses are recorded separately in `assets.models`/`NOTICE.md`.
+- `notices` — optional repo-root-relative path to third-party provenance and
+  restriction document (e.g. `NOTICE.md`), verified by `validate` and printed
+  on `register`.
+- `usageRestrictions[]` — optional list of human-readable restrictions for
+  referenced models/datasets (e.g. VGGT-1B non-commercial checkpoint, demo data
+  attribution), printed on `register`.
 - `operators[]` — `id` (matches `@operator(...)`), `entry` (single-file Python
   entry within the pack, ≤512 KiB for the Phase-1 custom-operator registry),
   `description`, optional `defaults` (`timeout_ms`, `max_inputs`, `state_key`),
   `capabilities`, `paramsSchema`.
 - `python.requirements` — declarative dependency list; FrameDAG never runs
   `pip install` during deployment.
-- `assets.models` — optional `models.json` describing URIs/licenses/checksums
-  of model weights; weights are not committed or bundled.
+- `assets.models` — optional `models.json` describing URIs/licenses and pinned
+  `sha256`/`revision`/`nonCommercial` metadata of model weights; weights are
+  not committed or bundled.
 - `assets.checksums` — optional `SHA256SUMS` file verified by `validate`.
 - `docs` / `examples` — pack-relative documentation and config examples.
 
@@ -132,7 +145,14 @@ or redistribute non-commercial weights.
 ## License and compliance
 
 - Pack source and tooling: Apache-2.0 (`LICENSE`, `NOTICE`, `REUSE.toml`).
-- Model/dataset provenance and restrictions: [NOTICE.md](NOTICE.md).
+- Model/dataset provenance and restrictions (source of truth): [NOTICE.md](NOTICE.md).
 - Dependencies and redistribution checklist: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - License texts: `LICENSES/Apache-2.0.txt`, `LICENSES/CC-BY-4.0.txt`.
 - Model weight files must not be committed; the validator and CI enforce this.
+- Validate/collect the license bundle with `./scripts/package-notices.sh --check`
+  (or pass an `OUT_DIR` to create `framedag-example-packs-licenses.tar.gz`).
+- CI runs `reuse lint`, the notice/checksum check, Syft CycloneDX SBOM
+  generation and `scripts/license_policy.py` (denies GPL/AGPL/non-commercial
+  licenses and warns on LGPL/MPL).
+- Model artifacts are pinned in `packs/*/assets/models.json` (`sha256` or
+  `revision`); update the pins when changing model sources.

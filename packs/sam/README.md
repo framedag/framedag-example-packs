@@ -8,7 +8,10 @@ Apache-2.0, models remain under upstream licenses (see `NOTICE.md`).
 - Entry: `src/sam_segment_py.py`
 - Requirements: `requirements.txt`
 - Example config: `examples/sam_box_prompt.json`
-- Model manifest: `assets/models.json`
+- Model manifest: `assets/models.json` (SlimSAM/SAM ONNX sources, Apache-2.0,
+  SHA256-pinned; model files are not bundled)
+- Notices / usage restrictions: `notices = NOTICE.md`, `usageRestrictions` in
+  `framedag-pack.json` (printed on `register`)
 
 ## Configuration (`python.custom_op`)
 

@@ -5,6 +5,11 @@
   "version": "0.1.0",
   "description": "External FrameDAG example operator using VGGT-1B for multi-frame/multi-view 3D reconstruction.",
   "license": "Apache-2.0",
+  "notices": "NOTICE.md",
+  "usageRestrictions": [
+    "VGGT-1B checkpoint weights are CC-BY-NC-4.0 (non-commercial); do not bundle or use them in commercial products without separate authorization.",
+    "The VGGT reference package uses the VGGT License v1 (2025-07-29) with Acceptable Use Policy restrictions; redistribute with a copy of the upstream LICENSE.txt."
+  ],
   "requires": {
     "framedag": ">=0.1.0",
     "sdk": "framedag-sandbox>=0.1.0",

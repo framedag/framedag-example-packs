@@ -39,15 +39,21 @@ FORBIDDEN_WEIGHT_SUFFIXES = {".safetensors", ".pt", ".pth", ".ckpt", ".onnx", ".
 PACK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}$")
 OPERATOR_ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,63}$")
 SEMVER_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$")
+SPDX_EXPR_RE = re.compile(r"^[A-Za-z0-9.+-]+(?: (?:OR|AND|WITH) [A-Za-z0-9.+-]+)*$")
+SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 PACK_KEYS = {
-    "schema", "id", "name", "version", "description", "license", "requires",
-    "operators", "python", "assets", "docs", "examples",
+    "schema", "id", "name", "version", "description", "license", "notices",
+    "usageRestrictions", "requires", "operators", "python", "assets", "docs", "examples",
 }
 OPERATOR_KEYS = {
     "id", "entry", "name", "description", "defaults", "capabilities", "paramsSchema",
 }
 DEFAULTS_KEYS = {"timeout_ms", "max_inputs", "state_key"}
+MODEL_KEYS = {
+    "id", "name", "uri", "license", "required", "revision", "sha256",
+    "nonCommercial", "usageRestriction", "notes",
+}
 
 
 class PackError(Exception):
@@ -70,6 +76,22 @@ def _safe_pack_path(pack_dir: Path, rel: Any, *, must_exist: bool = True) -> Pat
     except ValueError as exc:
         raise PackError(f"path escapes pack dir: {rel}") from exc
     if must_exist and not full.exists():
+        raise PackError(f"referenced path does not exist: {rel}")
+    return full
+
+
+def _resolve_repo_path(repo_root: Path, rel: Any) -> Path:
+    if not isinstance(rel, str) or not rel.strip():
+        raise PackError("path must be a non-empty string")
+    p = Path(rel)
+    if p.is_absolute():
+        raise PackError(f"path must be relative to repository root: {rel}")
+    full = (repo_root / p).resolve()
+    try:
+        full.relative_to(repo_root.resolve())
+    except ValueError as exc:
+        raise PackError(f"path escapes repository root: {rel}") from exc
+    if not full.is_file():
         raise PackError(f"referenced path does not exist: {rel}")
     return full
 
@@ -145,11 +167,22 @@ def _validate_models_json(path: Path) -> List[str]:
         if not isinstance(item, dict):
             errors.append(f"{path}: models[{idx}] must be an object")
             continue
+        extra = sorted(set(item) - MODEL_KEYS)
+        if extra:
+            errors.append(f"{path}: models[{idx}] unknown keys: {', '.join(extra)}")
         for key in ("id", "uri", "license"):
             if not isinstance(item.get(key), str) or not item[key].strip():
                 errors.append(f"{path}: models[{idx}].{key} must be a non-empty string")
-        if "required" in item and not isinstance(item["required"], bool):
-            errors.append(f"{path}: models[{idx}].required must be boolean")
+        for key in ("required", "nonCommercial"):
+            if key in item and not isinstance(item[key], bool):
+                errors.append(f"{path}: models[{idx}].{key} must be boolean")
+        for key in ("revision", "usageRestriction", "notes", "name"):
+            if key in item and (not isinstance(item[key], str) or not item[key].strip()):
+                errors.append(f"{path}: models[{idx}].{key} must be a non-empty string")
+        if "sha256" in item and (
+            not isinstance(item["sha256"], str) or not SHA256_RE.match(item["sha256"])
+        ):
+            errors.append(f"{path}: models[{idx}].sha256 must be a 64-char hex digest")
     return errors
 
 
@@ -178,6 +211,30 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
     ver = manifest.get("version", "")
     if isinstance(ver, str) and not SEMVER_RE.match(ver):
         errors.append(f"invalid semantic version '{ver}'")
+    lic = manifest.get("license")
+    if isinstance(lic, str) and lic.strip() and not SPDX_EXPR_RE.match(lic.strip()):
+        errors.append(f"license must be an SPDX license expression: '{lic}'")
+    if "notices" in manifest:
+        errors.extend(_check_string(manifest, "notices"))
+        if isinstance(manifest.get("notices"), str):
+            pack_repo_root = (
+                pack_dir.resolve().parents[1]
+                if pack_dir.parent.name == "packs"
+                else pack_dir.resolve()
+            )
+            try:
+                _resolve_repo_path(pack_repo_root, manifest["notices"])
+            except PackError as exc:
+                errors.append(f"notices: {exc}")
+    if "usageRestrictions" in manifest:
+        restrictions = manifest.get("usageRestrictions")
+        if (
+            not isinstance(restrictions, list)
+            or not restrictions
+            or not all(isinstance(x, str) and x.strip() for x in restrictions)
+            or len(set(restrictions)) != len(restrictions)
+        ):
+            errors.append("usageRestrictions must be a unique non-empty string array")
 
     requires = manifest.get("requires")
     if not isinstance(requires, dict):
@@ -424,6 +481,9 @@ def cmd_list(args: argparse.Namespace) -> int:
                 "id": m.get("id"),
                 "version": m.get("version"),
                 "name": m.get("name"),
+                "license": m.get("license"),
+                "notices": m.get("notices"),
+                "usageRestrictions": m.get("usageRestrictions") or [],
                 "path": str(d.relative_to(root)),
                 "operators": [
                     {"id": op.get("id"), "entry": op.get("entry")}
@@ -508,6 +568,12 @@ def cmd_register(args: argparse.Namespace) -> int:
     url = args.url.rstrip("/")
     total = 0
     for pack_dir, manifest in loaded:
+        notices = manifest.get("notices")
+        if isinstance(notices, str) and notices.strip():
+            print(f"[notices] {pack_dir.name}: see {notices}", file=sys.stderr)
+        for restriction in manifest.get("usageRestrictions") or []:
+            if isinstance(restriction, str):
+                print(f"[usage-restriction] {pack_dir.name}: {restriction}", file=sys.stderr)
         try:
             payloads = _register_payload(pack_dir, manifest)
         except PackError as exc:

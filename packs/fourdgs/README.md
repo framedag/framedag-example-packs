@@ -10,6 +10,9 @@ and Gaussian keyframe artifacts. Not part of the FrameDAG core.
 - Demo: [`demo/`](demo/) (configs, committed input clips, outputs, checksums)
 - Full guide: [docs/4D_GAUSSIAN_SPLATTING.md](../../docs/4D_GAUSSIAN_SPLATTING.md)
 - Licenses/provenance: [NOTICE.md](../../NOTICE.md)
+- `notices = NOTICE.md` and dataset/encoder `usageRestrictions` are declared in
+  `framedag-pack.json`; demo input/output checksums live in
+  `demo/inputs/SHA256SUMS` and `demo/outputs/SHA256SUMS`
 
 ## Quick start
 

@@ -5,6 +5,10 @@
   "version": "0.1.0",
   "description": "External FrameDAG example operator using SlimSAM/SAM ONNX models for prompt-based segmentation.",
   "license": "Apache-2.0",
+  "notices": "NOTICE.md",
+  "usageRestrictions": [
+    "SlimSAM/SAM model artifacts are not bundled; verify the exact model revision/SHA256 and license recorded in assets/models.json before redistribution."
+  ],
   "requires": {
     "framedag": ">=0.1.0",
     "sdk": "framedag-sandbox>=0.1.0",

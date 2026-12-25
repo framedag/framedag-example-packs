@@ -9,7 +9,12 @@ code is Apache-2.0. VGGT-1B checkpoint weights are **CC-BY-NC-4.0
 - Entry: `src/vggt_reconstruct_py.py`
 - Requirements: `requirements.txt`
 - Example config: `examples/vggt_multi_view.json`
-- Model manifest: `assets/models.json`
+- Model manifest: `assets/models.json` (VGGT-1B checkpoint SHA256-pinned,
+  `nonCommercial: true`; VGGT reference source pinned to commit
+  `a288dd0f14786c93483e45524328726ab7b1b4ce` with VGGT License v1 terms)
+- Notices / usage restrictions: `notices = NOTICE.md`, `usageRestrictions` in
+  `framedag-pack.json` (printed on `register`; commercial use of the checkpoint
+  is not permitted)
 
 ## Configuration (`python.custom_op`)
 

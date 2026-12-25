@@ -5,6 +5,11 @@
   "version": "0.1.0",
   "description": "External FrameDAG example operator for single-view and multi-view 4D Gaussian Splatting dynamic reconstruction and preview.",
   "license": "Apache-2.0",
+  "notices": "NOTICE.md",
+  "usageRestrictions": [
+    "Demo inputs and derived outputs remain subject to upstream dataset licenses: MV4DBench CC-BY-4.0 (attribution: MV4DBench / SnoopyFan) and D-NeRF/ModelScope Apache-2.0.",
+    "Preview encoding defaults to LGPL/permissive codecs; libx264 requires explicit FRAMEDAG_ALLOW_GPL_ENCODERS=1."
+  ],
   "requires": {
     "framedag": ">=0.1.0",
     "sdk": "framedag-sandbox>=0.1.0",

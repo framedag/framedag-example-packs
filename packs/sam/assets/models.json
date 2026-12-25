@@ -2,12 +2,22 @@
   "schema": "framedag.pack.models.v1",
   "models": [
     {
-      "id": "slimsam-77-uniform",
-      "name": "SlimSAM-77-uniform ONNX",
-      "uri": "https://hf-mirror.com/Xenova/slimsam-77-uniform/resolve/main/onnx/vision_encoder.onnx",
-      "license": "Apache-2.0 (verify upstream model card and exact artifacts)",
+      "id": "slimsam-77-uniform-vision-encoder",
+      "name": "SlimSAM-77-uniform vision encoder ONNX",
+      "uri": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/main/onnx/vision_encoder.onnx",
+      "license": "Apache-2.0",
+      "sha256": "9f8433273a6750b587779baa0cf5508111001bf7e7acfcf585d370139fd366d0",
       "required": true,
-      "notes": "Also download onnx/prompt_encoder_mask_decoder.onnx from the same repository; not bundled."
+      "notes": "SlimSAM is a pruned SAM model (czg1225/SlimSAM, Apache-2.0); Xenova/slimsam-77-uniform model card declares Apache-2.0. Not bundled; mirror URLs such as hf-mirror.com may be used as alternate download endpoints."
+    },
+    {
+      "id": "slimsam-77-uniform-prompt-decoder",
+      "name": "SlimSAM-77-uniform prompt encoder / mask decoder ONNX",
+      "uri": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/main/onnx/prompt_encoder_mask_decoder.onnx",
+      "license": "Apache-2.0",
+      "sha256": "f4514391764fbd56e08e119060d874ecd7d52994bfb1968af159e12d4943b5bb",
+      "required": true,
+      "notes": "Paired with the vision encoder; both files are downloaded separately and are not bundled."
     }
   ]
 }

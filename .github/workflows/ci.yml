@@ -34,3 +34,17 @@ jobs:
 
       - name: REUSE lint
         run: reuse lint
+
+      - name: Verify license notice bundle and demo checksums
+        run: ./scripts/package-notices.sh --check
+
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom-root.cdx.json
+          artifact-name: framedag-example-packs-sbom
+
+      - name: License policy check
+        run: python3 scripts/license_policy.py sbom-root.cdx.json

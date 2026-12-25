@@ -6,16 +6,21 @@
       "name": "VGGT-1B model.safetensors",
       "uri": "https://www.modelscope.cn/models/facebook/VGGT-1B/resolve/master/model.safetensors",
       "license": "CC-BY-NC-4.0",
+      "sha256": "f164acf60724910d8fe1578bb499d800850c7bb0948db7555c413f9fbe60467e",
+      "nonCommercial": true,
+      "usageRestriction": "Non-commercial only (CC-BY-NC-4.0); do not bundle or use in commercial products without separate authorization.",
       "required": true,
-      "notes": "Non-commercial checkpoint; not bundled. Do not redistribute with commercial products."
+      "notes": "Checkpoint weights are not bundled. Do not redistribute with commercial products."
     },
     {
       "id": "vggt-reference-source",
       "name": "facebookresearch/vggt reference source",
       "uri": "https://github.com/facebookresearch/vggt",
-      "license": "see upstream LICENSE (review pinned commit)",
+      "license": "VGGT License v1 (2025-07-29): commercial use permitted subject to Meta Acceptable Use Policy prohibitions and redistribution terms",
+      "revision": "a288dd0f14786c93483e45524328726ab7b1b4ce",
+      "usageRestriction": "Subject to the VGGT License v1 Acceptable Use Policy (prohibits e.g. military/warfare, ITAR-related, and other listed uses); redistribution requires including a copy of the license.",
       "required": true,
-      "notes": "Clone separately; not vendored."
+      "notes": "Clone this pinned commit; not vendored. Re-verify upstream LICENSE.txt if the revision changes."
     }
   ]
 }
