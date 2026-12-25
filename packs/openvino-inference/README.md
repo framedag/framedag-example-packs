@@ -11,7 +11,7 @@ manifest, and verifies platform integration end-to-end.
   descriptors, ONNX model loading through OpenVINO, preprocessing/postprocessing,
   Event v1 inference provenance, and `framedag_plugin_capabilities` export.
 - Shared inference helpers come from the FrameDAG C++ SDK
-  (`libs/framedag_sdk/framedag_inference.h` + `libframedag_sdk.a`).
+  (`sdk/cpp/include/framedag_sdk/framedag_inference.h` + `libframedag_sdk.a`).
 - `native/CMakeLists.txt` + `scripts/build_native.sh` — links the SDK and builds
   `build/openvino/plugins/libframedag_plugin_openvino.so` when an OpenVINO SDK
   is found (`FRAMEDAG_OPENVINO_DIR`, platform build cache, or `/opt/openvino`).

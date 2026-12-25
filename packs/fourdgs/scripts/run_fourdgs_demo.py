@@ -42,7 +42,9 @@ def _find_platform_root() -> str:
         if not cand:
             continue
         cand = os.path.abspath(cand)
-        if os.path.isfile(os.path.join(cand, "python_sandbox", "framedag_sandbox", "sdk.py")):
+        if os.path.isfile(os.path.join(cand, "sdk", "python", "framedag_sdk", "sdk.py")) and os.path.isfile(
+            os.path.join(cand, "python_sandbox", "framedag_sandbox", "host.py")
+        ):
             return cand
     raise SystemExit(
         "FrameDAG platform not found; set FRAMEDAG_PLATFORM_DIR to a framedag-platform checkout"
@@ -50,12 +52,13 @@ def _find_platform_root() -> str:
 
 
 PLATFORM_ROOT = _find_platform_root()
+PYTHON_SDK = os.path.join(PLATFORM_ROOT, "sdk", "python")
 SANDBOX = os.path.join(PLATFORM_ROOT, "python_sandbox")
-for path in (SANDBOX, OPERATOR_DIR):
+for path in (PYTHON_SDK, SANDBOX, OPERATOR_DIR):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from framedag_sandbox.sdk import FrameView  # noqa: E402
+from framedag_sdk import FrameView  # noqa: E402
 from fourdgs_reconstruct_py import fourdgs_reconstruct_py  # noqa: E402
 
 

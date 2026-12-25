@@ -184,7 +184,7 @@ FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1 \
 The ONNX Runtime, OpenVINO, TensorRT and LibTorch packs are complete
 from-scratch native extension examples. Each `native/` directory contains the
 operator plugin source, CMake project and optional ABI exports, linking the
-platform-provided C++ SDK (`libs/framedag_sdk`, `framedag_inference.h` and
+platform-provided C++ SDK (`sdk/cpp`, `<framedag_sdk/framedag_inference.h>` and
 `libframedag_sdk.a`) instead of copying shared helper code. The platform worker
 loads built `.so` files via `--plugin-dir`; the control plane resolves
 `modelBinding` metadata injection and trainer binaries (`trainer.binary`) from

@@ -10,7 +10,7 @@
 #include <string_view>
 #include <unordered_map>
 
-#include "framedag_inference.h"
+#include <framedag_sdk/framedag_inference.h>
 
 namespace framedag_ort {
 

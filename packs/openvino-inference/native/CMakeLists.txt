@@ -40,16 +40,16 @@ if(NOT FRAMEDAG_OPENVINO_INCLUDE_DIR OR NOT FRAMEDAG_OPENVINO_LIBRARY)
 endif()
 
 set(FRAMEDAG_PLATFORM_BUILD_DIR "${FRAMEDAG_PLATFORM_ROOT}/build" CACHE PATH "Path to framedag-platform build directory")
-if(EXISTS "${FRAMEDAG_PLATFORM_BUILD_DIR}/libs/framedag_sdk/libframedag_sdk.a")
+if(EXISTS "${FRAMEDAG_PLATFORM_BUILD_DIR}/sdk/cpp/libframedag_sdk.a")
   add_library(framedag_sdk STATIC IMPORTED)
   set_target_properties(framedag_sdk PROPERTIES
-    IMPORTED_LOCATION "${FRAMEDAG_PLATFORM_BUILD_DIR}/libs/framedag_sdk/libframedag_sdk.a"
-    INTERFACE_INCLUDE_DIRECTORIES "${FRAMEDAG_PLATFORM_ROOT}/libs/framedag_sdk"
+    IMPORTED_LOCATION "${FRAMEDAG_PLATFORM_BUILD_DIR}/sdk/cpp/libframedag_sdk.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${FRAMEDAG_PLATFORM_ROOT}/sdk/cpp/include"
   )
 else()
-  add_library(framedag_sdk STATIC "${FRAMEDAG_PLATFORM_ROOT}/libs/framedag_sdk/framedag_inference.cpp")
+  add_library(framedag_sdk STATIC "${FRAMEDAG_PLATFORM_ROOT}/sdk/cpp/src/framedag_inference.cpp")
   target_include_directories(framedag_sdk PUBLIC
-    "${FRAMEDAG_PLATFORM_ROOT}/libs/framedag_sdk"
+    "${FRAMEDAG_PLATFORM_ROOT}/sdk/cpp/include"
     ${OpenCV_INCLUDE_DIRS}
   )
   target_link_libraries(framedag_sdk PUBLIC
@@ -65,7 +65,7 @@ add_library(framedag_plugin_openvino SHARED
 target_include_directories(framedag_plugin_openvino
   PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    "${FRAMEDAG_PLATFORM_ROOT}/libs/framedag_sdk"
+    "${FRAMEDAG_PLATFORM_ROOT}/sdk/cpp/include"
     "${FRAMEDAG_OPENVINO_INCLUDE_DIR}"
     ${OpenCV_INCLUDE_DIRS}
 )

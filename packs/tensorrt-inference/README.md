@@ -11,7 +11,7 @@ manifest, and verifies platform integration end-to-end.
   descriptors (ONNX parser -> TensorRT engine cache -> CUDA buffers), Event v1
   inference provenance, and `framedag_plugin_capabilities` export.
 - Shared inference helpers come from the FrameDAG C++ SDK
-  (`libs/framedag_sdk/framedag_inference.h` + `libframedag_sdk.a`).
+  (`sdk/cpp/include/framedag_sdk/framedag_inference.h` + `libframedag_sdk.a`).
 - `native/CMakeLists.txt` + `scripts/build_native.sh` — links the SDK and builds
   `build/tensorrt/plugins/libframedag_plugin_tensorrt.so` when TensorRT/CUDA
   SDKs are found (`FRAMEDAG_TENSORRT_DIR`, platform build cache, or `/opt/tensorrt`).

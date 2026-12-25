@@ -31,7 +31,9 @@ def find_platform_root() -> Path:
     )
     for cand in candidates:
         cand = cand.resolve()
-        if (cand / "python_sandbox" / "framedag_sandbox" / "sdk.py").is_file():
+        if (cand / "sdk" / "python" / "framedag_sdk" / "sdk.py").is_file() and (
+            cand / "python_sandbox" / "framedag_sandbox" / "host.py"
+        ).is_file():
             return cand
     raise RuntimeError(
         "framedag-platform checkout not found; set FRAMEDAG_PLATFORM_DIR"
@@ -40,9 +42,10 @@ def find_platform_root() -> Path:
 
 def add_platform_sdk() -> Path:
     platform_root = find_platform_root()
-    sandbox = str(platform_root / "python_sandbox")
-    if sandbox not in sys.path:
-        sys.path.insert(0, sandbox)
+    for rel in (Path("sdk") / "python", Path("python_sandbox")):
+        path = str(platform_root / rel)
+        if path not in sys.path:
+            sys.path.insert(0, path)
     return platform_root
 
 

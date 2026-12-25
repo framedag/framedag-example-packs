@@ -21,9 +21,9 @@
 #include <opencv2/imgproc.hpp>
 #include <openvino/openvino.hpp>
 
-#include "framedag_inference.h"
-#include "framedag_operator.h"
-#include "framedag_operator_cpp.h"
+#include <framedag_sdk/framedag_inference.h>
+#include <framedag_sdk/framedag_operator.h>
+#include <framedag_sdk/framedag_operator_cpp.h>
 
 namespace {
 

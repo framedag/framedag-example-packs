@@ -12,9 +12,9 @@ the full dataset → training → model registration → inference → event flo
   AdamW, validation metrics, `torch::save`/`load`, CUDA/CPU selection) and
   TorchScript/native classification loading + prediction.
 - `native/plugin/TorchPlugin.cpp` — typed C ABI plugin registering
-  `torch.classifier` (`framedag_operator.h` + `framedag_operator_cpp.h`),
+  `torch.classifier` (`<framedag_sdk/framedag_operator.h>` + `<framedag_sdk/framedag_operator_cpp.h>`),
   appending classification annotations and `inference_runs` via the FrameDAG C++
-  SDK (`framedag_inference.h`), and exporting `framedag_plugin_capabilities`
+  SDK (`<framedag_sdk/framedag_inference.h>`), and exporting `framedag_plugin_capabilities`
   (`libtorch_cpu` / `libtorch_cuda`).
 - `native/trainer/main.cpp` — standalone `framedag_trainer` executable that
   reads `job.json`, calls the training library, writes progress/metrics/logs,

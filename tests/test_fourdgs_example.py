@@ -59,7 +59,7 @@ class FourDGSExampleTest(unittest.TestCase):
         except Exception as exc:  # noqa: BLE001
             raise unittest.SkipTest(f"framedag-platform SDK unavailable: {exc}") from exc
         cls.operator = staticmethod(module.fourdgs_reconstruct_py)
-        from framedag_sandbox.sdk import FrameView
+        from framedag_sdk import FrameView
 
         cls.FrameView = FrameView
 

@@ -7,8 +7,8 @@ FrameDAG C ABI and run them through the platform end-to-end.
 ## What is inside
 
 - `native/src/OrtPlugin.cpp` — `framedag_register_operators` entrypoint plus
-  `ort.yolo_detect` / `ort.classifier` typed descriptors (`framedag_operator.h`
-  + `framedag_operator_cpp.h`). `Create/Configure/Process/Destroy` implement
+  `ort.yolo_detect` / `ort.classifier` typed descriptors (`<framedag_sdk/framedag_operator.h>`
+  + `<framedag_sdk/framedag_operator_cpp.h>`). `Create/Configure/Process/Destroy` implement
   Letterbox + ONNX Runtime inference + decode/NMS + classification annotations.
 - `native/src/OrtPluginExtensions.cpp` — optional plugin ABI exports:
   - `framedag_plugin_capabilities()` advertises ORT execution-provider derived
@@ -18,7 +18,7 @@ FrameDAG C ABI and run them through the platform end-to-end.
 - `native/src/OrtBackend.{h,cpp}` — session options / Execution Provider
   normalization and CPU fallback.
 - Shared preprocessing/YOLO decode/classification helpers come from the
-  FrameDAG C++ SDK (`libs/framedag_sdk/framedag_inference.h` +
+  FrameDAG C++ SDK (`sdk/cpp/include/framedag_sdk/framedag_inference.h` +
   `libframedag_sdk.a`), not duplicated in this pack.
 - `native/CMakeLists.txt` — standalone CMake project linking the FrameDAG C++
   SDK and producing `build/onnx/plugins/libframedag_plugin_ort.so`.

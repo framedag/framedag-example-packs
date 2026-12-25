@@ -60,7 +60,7 @@ class FoundationExampleTest(unittest.TestCase):
             )
         except Exception as exc:  # noqa: BLE001
             self.skipTest(f"framedag-platform SDK unavailable: {exc}")
-        from framedag_sandbox.sdk import FrameView
+        from framedag_sdk import FrameView
 
         with tempfile.TemporaryDirectory(prefix="framedag_sam_example_") as td:
             params = {
@@ -126,7 +126,7 @@ class FoundationExampleTest(unittest.TestCase):
             )
         except Exception as exc:  # noqa: BLE001
             self.skipTest(f"framedag-platform SDK unavailable: {exc}")
-        from framedag_sandbox.sdk import FrameView
+        from framedag_sdk import FrameView
 
         with tempfile.TemporaryDirectory(prefix="framedag_vggt_example_") as td:
             params = {

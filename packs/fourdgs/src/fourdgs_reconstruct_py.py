@@ -37,7 +37,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from framedag_sandbox.sdk import emit_event, operator
+from framedag_sdk import emit_event, operator
 
 _STATE: Dict[str, Dict[str, Any]] = {}
 

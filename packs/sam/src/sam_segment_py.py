@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from framedag_sandbox.sdk import emit_event, operator
+from framedag_sdk import emit_event, operator
 
 _IMAGE_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 _IMAGE_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)

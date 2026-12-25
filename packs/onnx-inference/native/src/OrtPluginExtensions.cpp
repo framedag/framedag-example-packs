@@ -18,7 +18,7 @@
 #include <onnxruntime_cxx_api.h>
 
 #include "OrtBackend.h"
-#include "framedag_operator.h"
+#include <framedag_sdk/framedag_operator.h>
 
 namespace {
 
