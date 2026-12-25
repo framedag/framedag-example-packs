@@ -228,6 +228,24 @@ def main():
         assert mdl["runtime"] == "libtorch" and mdl["labels"] == ["red", "blue"], mdl
         assert mdl.get("device") == train_device, mdl
 
+        # Model-library benchmark must route to the LibTorch plugin and run
+        # real forward passes (not the ONNX benchmark provider).
+        st, bm = req(
+            "POST",
+            f"/v1/models/{model_id}/benchmark",
+            {"warmupRuns": 1, "benchmarkRuns": 3},
+            token,
+            timeout=120,
+        )
+        expected_backend = "libtorch_cuda" if gpu_ok else "libtorch_cpu"
+        assert st == 200, (st, bm)
+        assert bm.get("backend") == expected_backend, bm
+        assert float(bm.get("fps", 0.0)) > 0.0, bm
+        assert float(bm.get("p50Ms", 0.0)) > 0.0, bm
+        assert float(bm.get("p99Ms", 0.0)) >= float(bm.get("p95Ms", 0.0)) >= float(bm.get("p50Ms", 0.0)), bm
+        assert bm.get("inputShapes") == [[1, 3, 16, 16]], bm
+        assert bm.get("outputShapes") == [[1, 2]], bm
+
         dag = {
             "id": "torch-infer-e2e", "name": "Torch infer",
             "nodes": [

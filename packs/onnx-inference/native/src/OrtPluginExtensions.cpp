@@ -10,7 +10,6 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
-#include <numeric>
 #include <string>
 #include <vector>
 
@@ -18,6 +17,7 @@
 #include <onnxruntime_cxx_api.h>
 
 #include "OrtBackend.h"
+#include <framedag_sdk/framedag_inference.h>
 #include <framedag_sdk/framedag_operator.h>
 
 namespace {
@@ -38,16 +38,6 @@ void copyJson(char* buf, size_t len, const json& value)
     const size_t n = std::min(len - 1, text.size());
     std::memcpy(buf, text.data(), n);
     buf[n] = '\0';
-}
-
-double percentile(std::vector<double>& sorted, double p)
-{
-    if (sorted.empty()) return 0.0;
-    const double idx = p * static_cast<double>(sorted.size() - 1);
-    const size_t lo = static_cast<size_t>(idx);
-    const size_t hi = std::min(lo + 1, sorted.size() - 1);
-    const double frac = idx - static_cast<double>(lo);
-    return sorted[lo] * (1.0 - frac) + sorted[hi] * frac;
 }
 
 } // namespace
@@ -189,40 +179,55 @@ extern "C" FRAMEDAG_PLUGIN_EXPORT int framedag_benchmark_model(
         outPtrs.reserve(outNameStrs.size());
         for (const auto& s : outNameStrs) outPtrs.push_back(s.c_str());
 
+        json actualOutShapes = json::array();
+        auto validateOutputs = [&](const std::vector<Ort::Value>& outputs) {
+            if (outputs.size() < outputCount) {
+                throw std::runtime_error("ONNX Runtime returned fewer outputs than declared");
+            }
+            actualOutShapes = json::array();
+            for (size_t i = 0; i < outputs.size(); ++i) {
+                if (!outputs[i].IsTensor()) {
+                    throw std::runtime_error("ONNX Runtime returned a non-tensor output");
+                }
+                auto info = outputs[i].GetTensorTypeAndShapeInfo();
+                const auto shape = info.GetShape();
+                size_t elements = 1;
+                for (auto d : shape) {
+                    if (d < 0) throw std::runtime_error("ONNX Runtime output shape is invalid");
+                    elements *= static_cast<size_t>(std::max<int64_t>(1, d));
+                }
+                if (elements == 0) {
+                    throw std::runtime_error("ONNX Runtime returned an empty output tensor");
+                }
+                actualOutShapes.push_back(shape);
+            }
+        };
+
         const int warmup = std::clamp(request.value("warmup_runs", 3), 0, 20);
         const int runs = std::clamp(request.value("benchmark_runs", 10) > 0
                                         ? request.value("benchmark_runs", 10)
                                         : 10, 1, 100);
         for (int i = 0; i < warmup; ++i) {
-            session->Run(Ort::RunOptions{nullptr}, inPtrs.data(), tensors.data(), tensors.size(),
-                         outPtrs.data(), outPtrs.size());
+            auto outputs = session->Run(Ort::RunOptions{nullptr}, inPtrs.data(), tensors.data(),
+                                        tensors.size(), outPtrs.data(), outPtrs.size());
+            if (i == 0) validateOutputs(outputs);
         }
         std::vector<double> latenciesMs;
         latenciesMs.reserve(static_cast<size_t>(runs));
         for (int i = 0; i < runs; ++i) {
             const auto t0 = std::chrono::steady_clock::now();
-            session->Run(Ort::RunOptions{nullptr}, inPtrs.data(), tensors.data(), tensors.size(),
-                         outPtrs.data(), outPtrs.size());
-            latenciesMs.push_back(
-                std::chrono::duration<double, std::milli>(
-                    std::chrono::steady_clock::now() - t0)
-                    .count());
+            auto outputs = session->Run(Ort::RunOptions{nullptr}, inPtrs.data(), tensors.data(),
+                                        tensors.size(), outPtrs.data(), outPtrs.size());
+            const auto elapsed = std::chrono::duration<double, std::milli>(
+                                     std::chrono::steady_clock::now() - t0)
+                                     .count();
+            if (i == 0) validateOutputs(outputs);
+            latenciesMs.push_back(elapsed);
         }
-        std::sort(latenciesMs.begin(), latenciesMs.end());
-        const double meanMs =
-            std::accumulate(latenciesMs.begin(), latenciesMs.end(), 0.0) / latenciesMs.size();
-        const json result = {
-            {"backend", cfg.value("backend", "cpu")},
-            {"resolvedBackend", resolvedBackend},
-            {"fps", meanMs > 1e-6 ? 1000.0 / meanMs : 0.0},
-            {"p50Ms", percentile(latenciesMs, 0.50)},
-            {"p95Ms", percentile(latenciesMs, 0.95)},
-            {"p99Ms", percentile(latenciesMs, 0.99)},
-            {"inputNames", inNames},
-            {"outputNames", outNames},
-            {"inputShapes", inShapes},
-            {"outputShapes", outShapes},
-        };
+        const json result = framedag_sdk::inference::buildBenchmarkResult(
+            request.value("backend", request.value("device", "cpu")), resolvedBackend,
+            std::move(latenciesMs), warmup, inNames, outNames, inShapes,
+            actualOutShapes.empty() ? outShapes : actualOutShapes);
         copyJson(responseJson, responseJsonSize, result);
         return 0;
     } catch (const std::exception& ex) {

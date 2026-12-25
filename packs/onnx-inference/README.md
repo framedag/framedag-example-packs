@@ -27,7 +27,7 @@ FrameDAG C ABI and run them through the platform end-to-end.
   `third_party/onnxruntime`). `scripts/setup_ort_sdk.sh` can download the SDK
   into `build/deps/onnxruntime`.
 - `scripts/gen_test_onnx.py` — deterministic `test_yolo.onnx` / `test_cls.onnx`
-  fixture generator (stdlib only, synthetic weights).
+  fixture generator (stdlib only, small Conv/MatMul graphs with synthetic weights).
 - `pipelines/*.json` — full inference DAG, metadata-injection, classifier-only
   and image-graph bridge templates.
 - `tests/test_onnx_e2e.py` — platform e2e test.
@@ -73,7 +73,9 @@ The platform worker is started with two plugin directories:
 The test prints `ONNX_E2E_OK ...` and verifies:
 
 1. Native plugin load + operator discovery (`ort.yolo_detect`, `ort.classifier`);
-2. `POST /v1/models` upload metadata/cacheKey and pack-plugin benchmark (`fps > 0`);
+2. `POST /v1/models` upload metadata/cacheKey and pack-plugin benchmark
+   (real `Ort::Session::Run` warmup/timed samples with `fps > 0`, non-zero
+   latency percentiles and valid tensor metadata);
 3. model metadata injection (`model_id` -> `ort.yolo_detect` config);
 4. full DAG `source.test_pattern -> cv.preprocess -> cv.threshold_contour ->
    ort.yolo_detect -> ort.classifier -> track.bytetrack -> rule.polygon_zone ->

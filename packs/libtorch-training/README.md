@@ -15,7 +15,8 @@ the full dataset → training → model registration → inference → event flo
   `torch.classifier` (`<framedag_sdk/framedag_operator.h>` + `<framedag_sdk/framedag_operator_cpp.h>`),
   appending classification annotations and `inference_runs` via the FrameDAG C++
   SDK (`<framedag_sdk/framedag_inference.h>`), and exporting `framedag_plugin_capabilities`
-  (`libtorch_cpu` / `libtorch_cuda`).
+  (`libtorch_cpu` / `libtorch_cuda`) plus `framedag_benchmark_model` (real
+  classifier forward-pass benchmark on CPU/CUDA).
 - `native/trainer/main.cpp` — standalone `framedag_trainer` executable that
   reads `job.json`, calls the training library, writes progress/metrics/logs,
   `model.pt` / `model-manifest.json` / `result.json`.

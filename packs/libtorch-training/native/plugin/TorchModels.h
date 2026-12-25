@@ -21,6 +21,12 @@ struct ClassifierPrediction {
     std::vector<float> scores;
 };
 
+struct ClassifierBenchmarkResult {
+    std::vector<int64_t> inputShape;
+    std::vector<int64_t> outputShape;
+    std::vector<double> latenciesMs;
+};
+
 // Native C++ LibTorch classifier or TorchScript classifier loaded from disk.
 class ClassifierModel {
 public:
@@ -42,6 +48,13 @@ public:
     bool predict(const cv::Mat& bgr,
                  ClassifierPrediction& out,
                  std::string& errorOut) const;
+
+    // Runs real forward passes on a deterministic synthetic tensor and records
+    // per-run wall-clock latency in milliseconds.
+    bool benchmarkSynthetic(int warmupRuns,
+                            int runs,
+                            ClassifierBenchmarkResult& out,
+                            std::string& errorOut) const;
 
     const std::vector<std::string>& labels() const;
     int inputSize() const;

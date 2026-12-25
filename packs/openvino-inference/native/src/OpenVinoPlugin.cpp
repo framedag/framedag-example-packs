@@ -1056,6 +1056,15 @@ static const FrameDAGNodeDescriptor kOperators[] = {
     },
 };
 
+void copyJson(char* buf, size_t len, const json& value)
+{
+    if (!buf || len == 0) return;
+    const std::string text = value.dump();
+    const size_t n = std::min(len - 1, text.size());
+    std::memcpy(buf, text.data(), n);
+    buf[n] = '\0';
+}
+
 } // namespace
 
 extern "C" FRAMEDAG_PLUGIN_EXPORT const FrameDAGNodeDescriptor* framedag_register_operators(
@@ -1070,4 +1079,143 @@ extern "C" FRAMEDAG_PLUGIN_EXPORT const FrameDAGNodeDescriptor* framedag_registe
 extern "C" FRAMEDAG_PLUGIN_EXPORT const char* framedag_plugin_capabilities()
 {
     return R"({"provider":"openvino","backends":["openvino"]})";
+}
+
+extern "C" FRAMEDAG_PLUGIN_EXPORT int framedag_benchmark_model(
+    const char* requestJson,
+    char* responseJson,
+    size_t responseJsonSize,
+    char* errBuf,
+    size_t errBufSize)
+{
+    try {
+        if (!requestJson || !responseJson || responseJsonSize == 0) {
+            copyErr(errBuf, errBufSize, "invalid benchmark buffers");
+            return -1;
+        }
+        auto request = json::parse(requestJson, nullptr, false);
+        if (request.is_discarded() || !request.is_object()) {
+            copyErr(errBuf, errBufSize, "invalid benchmark request JSON");
+            return -1;
+        }
+        const std::string modelPath = request.value("model_path", "");
+        if (modelPath.empty()) {
+            copyErr(errBuf, errBufSize, "benchmark request missing model_path");
+            return -1;
+        }
+
+        json cfgObj = json::object();
+        cfgObj["model_path"] = modelPath;
+        const std::string reqBackend = toLower(request.value("backend", ""));
+        std::string device = reqBackend;
+        if (device.empty() || device == "openvino" || device == "ov") {
+            device = toLower(request.value("device", ""));
+        }
+        if (device.empty()) device = "cpu";
+        cfgObj["device"] = device;
+        const std::string precision =
+            toLower(request.value("precision", std::string("fp32")));
+        cfgObj["precision"] = precision;
+        if (request.contains("backend_options")) {
+            cfgObj["backend_options"] = request["backend_options"];
+        }
+        if (request.contains("labels") && request["labels"].is_array()) {
+            cfgObj["labels"] = request["labels"];
+        }
+
+        ParsedConfig cfg;
+        std::string parseErr;
+        if (!parseConfig(cfgObj, 64, 64, {"object", "defect", "person"}, false, cfg,
+                         parseErr)) {
+            copyErr(errBuf, errBufSize, parseErr);
+            return -1;
+        }
+        const int requestedW = std::clamp(request.value("input_width", 64), 1, 16384);
+        const int requestedH = std::clamp(request.value("input_height", 64), 1, 16384);
+        std::string loadErr;
+        auto compiled = CompilePool::instance().acquire(
+            modelPath, cfg.runtime.runtimeJson, requestedW, requestedH, loadErr);
+        if (!compiled) {
+            copyErr(errBuf, errBufSize, loadErr);
+            return -1;
+        }
+        if (!compiled->inputFloat32 || !compiled->outputFloat32) {
+            copyErr(errBuf, errBufSize,
+                    "OpenVINO benchmark only supports float32 model I/O");
+            return -1;
+        }
+        const int inputW = compiled->inputW > 0 ? compiled->inputW : requestedW;
+        const int inputH = compiled->inputH > 0 ? compiled->inputH : requestedH;
+        if (inputW <= 0 || inputH <= 0) {
+            copyErr(errBuf, errBufSize, "invalid OpenVINO input dimensions");
+            return -1;
+        }
+
+        ov::InferRequest infer = compiled->compiled->create_infer_request();
+        ov::Tensor inputTensor(
+            ov::element::f32,
+            ov::Shape{1, 3, static_cast<size_t>(inputH), static_cast<size_t>(inputW)});
+        if (!inputTensor.data() || inputTensor.get_size() == 0) {
+            copyErr(errBuf, errBufSize, "failed to allocate OpenVINO input tensor");
+            return -1;
+        }
+        std::fill(static_cast<float*>(inputTensor.data()),
+                  static_cast<float*>(inputTensor.data()) + inputTensor.get_size(), 0.5f);
+
+        auto runOnce = [&]() {
+            infer.set_input_tensor(inputTensor);
+            infer.infer();
+        };
+        const int warmup = std::clamp(request.value("warmup_runs", 3), 0, 20);
+        const int runs = std::clamp(request.value("benchmark_runs", 10) > 0
+                                        ? request.value("benchmark_runs", 10)
+                                        : 10, 1, 100);
+        for (int i = 0; i < warmup; ++i) runOnce();
+
+        runOnce();
+        const ov::Tensor probe = infer.get_output_tensor(0);
+        if (probe.get_element_type() != ov::element::f32 || probe.get_size() == 0 ||
+            !probe.data()) {
+            copyErr(errBuf, errBufSize, "OpenVINO returned an invalid output tensor");
+            return -1;
+        }
+        std::vector<int64_t> outputShape;
+        for (size_t d : probe.get_shape()) outputShape.push_back(static_cast<int64_t>(d));
+        const float* probeData = static_cast<const float*>(probe.data());
+        for (size_t i = 0; i < probe.get_size(); ++i) {
+            if (!std::isfinite(probeData[i])) {
+                copyErr(errBuf, errBufSize, "OpenVINO returned non-finite output values");
+                return -1;
+            }
+        }
+
+        std::vector<double> latenciesMs;
+        latenciesMs.reserve(static_cast<size_t>(runs));
+        for (int i = 0; i < runs; ++i) {
+            const auto t0 = std::chrono::steady_clock::now();
+            runOnce();
+            latenciesMs.push_back(
+                std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - t0)
+                    .count());
+        }
+
+        const std::string resolvedDevice =
+            toLower(resolveDevice(cfg.runtime.runtimeJson));
+        const json result = framedag_sdk::inference::buildBenchmarkResult(
+            request.value("backend", device),
+            "openvino_" + resolvedDevice, std::move(latenciesMs), warmup,
+            json::array({compiled->compiled->input(0).get_any_name()}),
+            json::array({compiled->compiled->output(0).get_any_name()}),
+            json::array({json::array({1, 3, inputH, inputW})}),
+            json::array({json(outputShape)}));
+        copyJson(responseJson, responseJsonSize, result);
+        return 0;
+    } catch (const std::exception& ex) {
+        copyErr(errBuf, errBufSize, std::string("OpenVINO benchmark failed: ") + ex.what());
+        return -1;
+    } catch (...) {
+        copyErr(errBuf, errBufSize, "OpenVINO benchmark failed: unknown error");
+        return -1;
+    }
 }

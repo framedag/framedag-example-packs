@@ -1394,6 +1394,15 @@ static const FrameDAGNodeDescriptor kOperators[] = {
     },
 };
 
+void copyJson(char* buf, size_t len, const json& value)
+{
+    if (!buf || len == 0) return;
+    const std::string text = value.dump();
+    const size_t n = std::min(len - 1, text.size());
+    std::memcpy(buf, text.data(), n);
+    buf[n] = '\0';
+}
+
 } // namespace
 
 extern "C" FRAMEDAG_PLUGIN_EXPORT const FrameDAGNodeDescriptor* framedag_register_operators(
@@ -1408,4 +1417,163 @@ extern "C" FRAMEDAG_PLUGIN_EXPORT const FrameDAGNodeDescriptor* framedag_registe
 extern "C" FRAMEDAG_PLUGIN_EXPORT const char* framedag_plugin_capabilities()
 {
     return R"({"provider":"tensorrt","backends":["tensorrt"]})";
+}
+
+extern "C" FRAMEDAG_PLUGIN_EXPORT int framedag_benchmark_model(
+    const char* requestJson,
+    char* responseJson,
+    size_t responseJsonSize,
+    char* errBuf,
+    size_t errBufSize)
+{
+    try {
+        if (!requestJson || !responseJson || responseJsonSize == 0) {
+            copyErr(errBuf, errBufSize, "invalid benchmark buffers");
+            return -1;
+        }
+        auto request = json::parse(requestJson, nullptr, false);
+        if (request.is_discarded() || !request.is_object()) {
+            copyErr(errBuf, errBufSize, "invalid benchmark request JSON");
+            return -1;
+        }
+        const std::string modelPath = request.value("model_path", "");
+        if (modelPath.empty()) {
+            copyErr(errBuf, errBufSize, "benchmark request missing model_path");
+            return -1;
+        }
+
+        json opts = json::object();
+        if (request.contains("backend_options")) {
+            if (request["backend_options"].is_object()) {
+                opts = request["backend_options"];
+            } else if (request["backend_options"].is_string()) {
+                auto parsed = json::parse(
+                    request["backend_options"].get<std::string>(), nullptr, false);
+                if (parsed.is_object()) opts = std::move(parsed);
+            }
+        }
+        json cfgObj = json::object();
+        cfgObj["model_path"] = modelPath;
+        cfgObj["model_id"] = request.value("model_id", "");
+        cfgObj["precision"] = request.value("precision", std::string("fp32"));
+        const int requestedW =
+            std::clamp(request.value("input_width", 64), 1, 16384);
+        const int requestedH =
+            std::clamp(request.value("input_height", 64), 1, 16384);
+        cfgObj["input_width"] = requestedW;
+        cfgObj["input_height"] = requestedH;
+        for (const char* key : {"workspace_mb", "device_id", "cache_dir"}) {
+            if (opts.contains(key)) cfgObj[key] = opts[key];
+            else if (request.contains(key)) cfgObj[key] = request[key];
+        }
+
+        ParsedConfig cfg;
+        std::string parseErr;
+        if (!parseConfig(cfgObj, requestedW, requestedH, {"object", "defect", "person"},
+                         false, cfg, parseErr)) {
+            copyErr(errBuf, errBufSize, parseErr);
+            return -1;
+        }
+        std::string loadErr;
+        auto engine = EnginePool::instance().acquire(
+            modelPath, cfg.runtimeConfig, cfg.inputW, cfg.inputH, loadErr);
+        if (!engine) {
+            copyErr(errBuf, errBufSize, loadErr);
+            return -1;
+        }
+        TrtSession session;
+        if (!session.prepare(engine, loadErr)) {
+            copyErr(errBuf, errBufSize, loadErr);
+            return -1;
+        }
+        if (engine->inputElements == 0 || session.outputElements == 0) {
+            copyErr(errBuf, errBufSize, "TensorRT I/O tensor size is invalid");
+            return -1;
+        }
+        ScopedCudaDevice deviceGuard(engine->deviceId);
+        if (!deviceGuard.activate(loadErr)) {
+            copyErr(errBuf, errBufSize, loadErr);
+            return -1;
+        }
+        std::vector<float> inputData(engine->inputElements, 0.5f);
+        std::vector<float> outputData(session.outputElements, 0.0f);
+        auto runOnce = [&]() -> bool {
+            cudaError_t ce = cudaMemcpyAsync(
+                session.inputDev.get(), inputData.data(),
+                engine->inputElements * sizeof(float), cudaMemcpyHostToDevice,
+                session.stream.get());
+            if (ce != cudaSuccess) {
+                loadErr = std::string("cudaMemcpy input failed: ") + cudaGetErrorString(ce);
+                return false;
+            }
+            if (!session.context->enqueueV3(session.stream.get())) {
+                loadErr = "TensorRT enqueueV3 failed";
+                return false;
+            }
+            ce = cudaMemcpyAsync(
+                outputData.data(), session.outputDev.get(),
+                session.outputElements * sizeof(float), cudaMemcpyDeviceToHost,
+                session.stream.get());
+            if (ce != cudaSuccess) {
+                loadErr = std::string("cudaMemcpy output failed: ") + cudaGetErrorString(ce);
+                return false;
+            }
+            ce = cudaStreamSynchronize(session.stream.get());
+            if (ce != cudaSuccess) {
+                loadErr = std::string("cudaStreamSynchronize failed: ") +
+                          cudaGetErrorString(ce);
+                return false;
+            }
+            return true;
+        };
+
+        const int warmup = std::clamp(request.value("warmup_runs", 3), 0, 20);
+        const int runs = std::clamp(request.value("benchmark_runs", 10) > 0
+                                        ? request.value("benchmark_runs", 10)
+                                        : 10, 1, 100);
+        for (int i = 0; i < warmup; ++i) {
+            if (!runOnce()) {
+                copyErr(errBuf, errBufSize, loadErr);
+                return -1;
+            }
+        }
+        if (!runOnce()) {
+            copyErr(errBuf, errBufSize, loadErr);
+            return -1;
+        }
+        for (float v : outputData) {
+            if (!std::isfinite(v)) {
+                copyErr(errBuf, errBufSize, "TensorRT returned non-finite output values");
+                return -1;
+            }
+        }
+
+        std::vector<double> latenciesMs;
+        latenciesMs.reserve(static_cast<size_t>(runs));
+        for (int i = 0; i < runs; ++i) {
+            const auto t0 = std::chrono::steady_clock::now();
+            if (!runOnce()) {
+                copyErr(errBuf, errBufSize, loadErr);
+                return -1;
+            }
+            latenciesMs.push_back(
+                std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - t0)
+                    .count());
+        }
+        const json result = framedag_sdk::inference::buildBenchmarkResult(
+            request.value("backend", std::string("cuda")), "tensorrt",
+            std::move(latenciesMs), warmup,
+            json::array({engine->inputName}), json::array({engine->outputName}),
+            json::array({json(dimsToVector(engine->inputDims))}),
+            json::array({json(session.outputShape)}));
+        copyJson(responseJson, responseJsonSize, result);
+        return 0;
+    } catch (const std::exception& ex) {
+        copyErr(errBuf, errBufSize, std::string("TensorRT benchmark failed: ") + ex.what());
+        return -1;
+    } catch (...) {
+        copyErr(errBuf, errBufSize, "TensorRT benchmark failed: unknown error");
+        return -1;
+    }
 }

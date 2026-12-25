@@ -9,7 +9,8 @@ manifest, and verifies platform integration end-to-end.
 
 - `native/src/OpenVinoPlugin.cpp` — `ov.yolo_detect` / `ov.classifier` typed
   descriptors, ONNX model loading through OpenVINO, preprocessing/postprocessing,
-  Event v1 inference provenance, and `framedag_plugin_capabilities` export.
+  Event v1 inference provenance, plus `framedag_plugin_capabilities` and
+  `framedag_benchmark_model` (real InferRequest benchmark) exports.
 - Shared inference helpers come from the FrameDAG C++ SDK
   (`sdk/cpp/include/framedag_sdk/framedag_inference.h` + `libframedag_sdk.a`).
 - `native/CMakeLists.txt` + `scripts/build_native.sh` — links the SDK and builds
@@ -18,7 +19,7 @@ manifest, and verifies platform integration end-to-end.
 - `framedag-pack.json` — `modelBinding` rules tell the control plane how to
   inject uploaded model metadata into `ov.*` nodes (`model_path`, `device`,
   `precision`, `backend_options`) without prefix-specific platform code.
-- `scripts/gen_test_onnx.py` — deterministic fixture model generator.
+- `scripts/gen_test_onnx.py` — deterministic Conv/MatMul fixture model generator.
 - `pipelines/yolo_detect.json`, `tests/test_openvino_e2e.py` — e2e test.
 
 ## Build and run

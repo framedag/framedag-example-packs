@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -227,7 +230,153 @@ static const FrameDAGNodeDescriptor kOperators[] = {
     },
 };
 
+void copyJson(char* buf, size_t len, const json& value)
+{
+    if (!buf || len == 0) return;
+    const std::string text = value.dump();
+    const size_t n = std::min(len - 1, text.size());
+    std::memcpy(buf, text.data(), n);
+    buf[n] = '\0';
+}
+
+std::string lowerString(std::string s)
+{
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return s;
+}
+
+std::vector<std::string> stringArray(const json& value)
+{
+    std::vector<std::string> out;
+    if (!value.is_array()) return out;
+    out.reserve(value.size());
+    for (const auto& item : value) {
+        if (item.is_string()) out.push_back(item.get<std::string>());
+    }
+    return out;
+}
+
 } // namespace
+
+extern "C" FRAMEDAG_PLUGIN_EXPORT int framedag_benchmark_model(
+    const char* requestJson,
+    char* responseJson,
+    size_t responseJsonSize,
+    char* errBuf,
+    size_t errBufSize)
+{
+    try {
+        if (!requestJson || !responseJson || responseJsonSize == 0) {
+            copyErr(errBuf, errBufSize, "invalid benchmark buffers");
+            return -1;
+        }
+        auto request = json::parse(requestJson, nullptr, false);
+        if (request.is_discarded() || !request.is_object()) {
+            copyErr(errBuf, errBufSize, "invalid benchmark request JSON");
+            return -1;
+        }
+        const std::string modelPath = request.value("model_path", "");
+        if (modelPath.empty()) {
+            copyErr(errBuf, errBufSize, "benchmark request missing model_path");
+            return -1;
+        }
+        json backendOptions = json::object();
+        if (request.contains("backend_options")) {
+            if (request["backend_options"].is_object()) {
+                backendOptions = request["backend_options"];
+            } else if (request["backend_options"].is_string()) {
+                auto parsed = json::parse(
+                    request["backend_options"].get<std::string>(), nullptr, false);
+                if (parsed.is_object()) backendOptions = std::move(parsed);
+            }
+        }
+
+        json manifest = json::object();
+        {
+            std::error_code ec;
+            const std::filesystem::path manifestPath =
+                std::filesystem::path(modelPath).parent_path() / "model-manifest.json";
+            if (std::filesystem::exists(manifestPath, ec) && !ec) {
+                std::ifstream ifs(manifestPath);
+                if (ifs) {
+                    auto parsed = json::parse(ifs, nullptr, false);
+                    if (!parsed.is_discarded() && parsed.is_object()) {
+                        manifest = std::move(parsed);
+                    }
+                }
+            }
+        }
+
+        const std::string architecture = backendOptions.value(
+            "architecture", manifest.value("architecture", std::string("small_cnn_classifier")));
+        const int inputSize = backendOptions.value(
+            "inputSize", manifest.value("inputSize", 32));
+        std::vector<std::string> labels = stringArray(request.value("labels", json::array()));
+        if (labels.empty() && manifest.contains("labels")) {
+            labels = stringArray(manifest["labels"]);
+        }
+        int numClasses = backendOptions.value(
+            "numClasses", manifest.value("numClasses", static_cast<int>(labels.size())));
+        if (numClasses <= 0) numClasses = static_cast<int>(labels.size());
+        if (numClasses <= 0) {
+            copyErr(errBuf, errBufSize,
+                    "LibTorch benchmark requires numClasses/labels metadata");
+            return -1;
+        }
+
+        std::string requested = lowerString(request.value("backend", std::string()));
+        const std::string modelDevice = lowerString(request.value("device", std::string()));
+        std::string targetDevice = requested;
+        if (targetDevice.empty() || targetDevice == "libtorch" || targetDevice == "auto") {
+            targetDevice = modelDevice;
+        }
+        if (targetDevice.empty() || targetDevice == "auto" || targetDevice == "libtorch") {
+            targetDevice = "auto";
+        } else if (targetDevice == "libtorch_cuda" || targetDevice == "cuda") {
+            targetDevice = "cuda";
+        } else if (targetDevice == "libtorch_cpu" || targetDevice == "cpu") {
+            targetDevice = "cpu";
+        } else {
+            copyErr(errBuf, errBufSize,
+                    "unsupported LibTorch benchmark device/backend: " +
+                        request.value("backend", std::string("")));
+            return -1;
+        }
+
+        std::string loadErr;
+        auto model = framedag_torch::ClassifierModel::load(
+            modelPath, architecture, inputSize, numClasses, labels, loadErr, targetDevice);
+        if (!model) {
+            copyErr(errBuf, errBufSize, loadErr);
+            return -1;
+        }
+
+        const int warmup = std::clamp(request.value("warmup_runs", 3), 0, 20);
+        const int runs = std::clamp(request.value("benchmark_runs", 10) > 0
+                                        ? request.value("benchmark_runs", 10)
+                                        : 10, 1, 100);
+        framedag_torch::ClassifierBenchmarkResult bench;
+        std::string benchErr;
+        if (!model->benchmarkSynthetic(warmup, runs, bench, benchErr)) {
+            copyErr(errBuf, errBufSize, benchErr);
+            return -1;
+        }
+        const json result = framedag_sdk::inference::buildBenchmarkResult(
+            request.value("backend", targetDevice), model->backend(), bench.latenciesMs,
+            warmup, json::array({"input"}), json::array({"logits"}),
+            json::array({json(bench.inputShape)}), json::array({json(bench.outputShape)}));
+        copyJson(responseJson, responseJsonSize, result);
+        return 0;
+    } catch (const std::exception& ex) {
+        copyErr(errBuf, errBufSize, std::string("unknown benchmark error: ") + ex.what());
+        return -1;
+    } catch (...) {
+        copyErr(errBuf, errBufSize, "unknown benchmark error");
+        return -1;
+    }
+}
 
 extern "C" FRAMEDAG_PLUGIN_EXPORT const char* framedag_plugin_capabilities()
 {

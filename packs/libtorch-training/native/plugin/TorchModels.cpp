@@ -257,6 +257,94 @@ bool ClassifierModel::predict(const cv::Mat& bgr,
     }
 }
 
+bool ClassifierModel::benchmarkSynthetic(int warmupRuns,
+                                         int runs,
+                                         ClassifierBenchmarkResult& out,
+                                         std::string& errorOut) const
+{
+    try {
+        if (runs < 1) {
+            errorOut = "benchmark runs must be positive";
+            return false;
+        }
+        if (m_impl->inputSize <= 0) {
+            errorOut = "invalid model input size";
+            return false;
+        }
+        if (!m_impl->scripted && !m_impl->native) {
+            errorOut = "model is not loaded";
+            return false;
+        }
+        torch::NoGradGuard noGrad;
+        const auto options =
+            torch::TensorOptions().dtype(torch::kFloat32).device(m_impl->device);
+        const auto input = torch::full(
+            {1, 3, m_impl->inputSize, m_impl->inputSize}, 0.5f, options);
+        auto forwardOnce = [&]() -> torch::Tensor {
+            if (m_impl->scripted) {
+                std::vector<torch::jit::IValue> inputs{input};
+                auto result = m_impl->scripted->forward(inputs);
+                if (result.isTensor()) return result.toTensor();
+                if (result.isTuple()) return result.toTuple()->elements()[0].toTensor();
+                if (result.isList()) return result.toList().get(0).toTensor();
+                return {};
+            }
+            return m_impl->native->forward(input);
+        };
+        auto syncIfCuda = [&]() {
+            if (m_impl->device.is_cuda()) torch::cuda::synchronize(m_impl->device.index());
+        };
+
+        for (int i = 0; i < std::max(0, warmupRuns); ++i) {
+            syncIfCuda();
+            auto logits = forwardOnce();
+            if (!logits.defined() || logits.numel() <= 0) {
+                errorOut = "LibTorch classifier returned an empty output";
+                return false;
+            }
+            syncIfCuda();
+        }
+
+        syncIfCuda();
+        auto probe = forwardOnce();
+        if (!probe.defined() || probe.numel() <= 0) {
+            errorOut = "LibTorch classifier returned an empty output";
+            return false;
+        }
+        syncIfCuda();
+        if (!torch::isfinite(probe).all().item<bool>()) {
+            errorOut = "LibTorch classifier returned non-finite output";
+            return false;
+        }
+        out.inputShape.assign(input.sizes().begin(), input.sizes().end());
+        out.outputShape.assign(probe.sizes().begin(), probe.sizes().end());
+
+        out.latenciesMs.clear();
+        out.latenciesMs.reserve(static_cast<size_t>(runs));
+        for (int i = 0; i < runs; ++i) {
+            syncIfCuda();
+            const auto t0 = std::chrono::steady_clock::now();
+            auto logits = forwardOnce();
+            syncIfCuda();
+            const auto elapsed = std::chrono::duration<double, std::milli>(
+                                     std::chrono::steady_clock::now() - t0)
+                                     .count();
+            if (!logits.defined() || logits.numel() <= 0) {
+                errorOut = "LibTorch classifier returned an empty output";
+                return false;
+            }
+            out.latenciesMs.push_back(elapsed);
+        }
+        return true;
+    } catch (const std::exception& ex) {
+        errorOut = std::string("LibTorch benchmark failed: ") + ex.what();
+        return false;
+    } catch (...) {
+        errorOut = "LibTorch benchmark failed: unknown error";
+        return false;
+    }
+}
+
 const std::vector<std::string>& ClassifierModel::labels() const { return m_impl->labels; }
 int ClassifierModel::inputSize() const { return m_impl->inputSize; }
 int ClassifierModel::numClasses() const { return m_impl->numClasses; }

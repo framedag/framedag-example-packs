@@ -271,7 +271,11 @@ def main() -> int:
         assert st == 200, (st, bm)
         assert float(bm.get("fps", 0.0)) > 0.0, bm
         assert bm.get("backend") == "cpu", bm
-        assert float(bm.get("p99Ms", 0.0)) >= float(bm.get("p50Ms", 0.0)), bm
+        assert float(bm.get("p50Ms", 0.0)) > 0.0, bm
+        assert float(bm.get("p99Ms", 0.0)) >= float(bm.get("p95Ms", 0.0)) >= float(bm.get("p50Ms", 0.0)), bm
+        assert bm.get("inputNames") == ["images"], bm
+        assert bm.get("outputNames") == ["detections"], bm
+        assert bm.get("inputShapes") and bm.get("outputShapes"), bm
 
         def load_dag(filename: str, replacements: dict[str, str]) -> dict:
             text = (PACK_DIR / "pipelines" / filename).read_text(encoding="utf-8")

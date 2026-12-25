@@ -153,6 +153,33 @@ async function main() {
     if (model.runtime !== 'libtorch' || model.device !== 'cuda') throw new Error('model metadata invalid: ' + JSON.stringify(model));
     log('model registered', model.id, model.runtime, model.device, JSON.stringify(model.labels));
 
+    // 5b. Benchmark the LibTorch model from the Models page and verify the
+    // plugin-routed real forward-pass result is persisted.
+    const modelRow = page.locator('tr', { hasText: 'pw-torch-cls' });
+    await modelRow.getByRole('button', { name: /Benchmark/ }).click();
+    let modelBenchmark = null;
+    for (let i = 0; i < 80; i++) {
+      const fresh = await api('GET', '/v1/models', null, token);
+      const cur = fresh.body.models?.find((m) => m.id === model.id);
+      if (cur?.benchmarks?.length) {
+        modelBenchmark = cur.benchmarks[0];
+        break;
+      }
+      await page.waitForTimeout(250);
+    }
+    if (!modelBenchmark) throw new Error('LibTorch model benchmark not persisted');
+    if (modelBenchmark.backend !== 'libtorch_cuda') {
+      throw new Error('LibTorch benchmark routed to wrong backend: ' + JSON.stringify(modelBenchmark));
+    }
+    if (!(modelBenchmark.fps > 0) || !(modelBenchmark.p50Ms > 0)) {
+      throw new Error('LibTorch benchmark values invalid: ' + JSON.stringify(modelBenchmark));
+    }
+    await modelRow.getByText('libtorch_cuda').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(300);
+    await shot('08b-model-benchmark.png');
+    log('model benchmark ok', modelBenchmark.backend, 'fps=' + modelBenchmark.fps,
+        'p50=' + modelBenchmark.p50Ms + 'ms', 'p95=' + modelBenchmark.p95Ms + 'ms');
+
     // 6. Create inference pipeline via API, then verify in Studio UI
     const pipelineId = 'pw-torch-infer';
     const dag = {
@@ -269,7 +296,7 @@ async function main() {
       timestamp: new Date().toISOString(),
       dataset: { id: ds.id, sampleCount: ds.sampleCount, labels: ds.labels },
       trainingJob: { id: job.id, status: job.status, metrics: job.metrics, modelId: job.modelId },
-      model: { id: model.id, runtime: model.runtime, device: model.device, labels: model.labels },
+      model: { id: model.id, runtime: model.runtime, device: model.device, labels: model.labels, benchmark: modelBenchmark },
       pipelineId,
       deploymentId: dep.id,
       event: { eventType: classificationEvent.eventType, source: classificationEvent.source, payload: classificationEvent.payload },

@@ -194,6 +194,23 @@ def main():
         )
         if st != 201:
             raise RuntimeError(f"model upload failed: {st} {model}")
+        st, bm = req(
+            "POST", f"/v1/models/{model['id']}/benchmark",
+            {"warmupRuns": 1, "benchmarkRuns": 3},
+            token, timeout=240,
+        )
+        if st != 200:
+            raise RuntimeError(f"benchmark failed: {st} {bm}")
+        if float(bm.get("fps", 0.0)) <= 0.0 or float(bm.get("p50Ms", 0.0)) <= 0.0:
+            raise RuntimeError(f"invalid benchmark values: {bm}")
+        if float(bm.get("p99Ms", 0.0)) < float(bm.get("p95Ms", 0.0)) or float(bm.get("p95Ms", 0.0)) < float(bm.get("p50Ms", 0.0)):
+            raise RuntimeError(f"invalid benchmark percentiles: {bm}")
+        if RUNTIME == "openvino" and not str(bm.get("backend", "")).startswith("openvino"):
+            raise RuntimeError(f"unexpected OpenVINO benchmark backend: {bm}")
+        if RUNTIME == "tensorrt" and bm.get("backend") != "tensorrt":
+            raise RuntimeError(f"unexpected TensorRT benchmark backend: {bm}")
+        if not bm.get("inputShapes") or not bm.get("outputShapes"):
+            raise RuntimeError(f"missing benchmark tensor metadata: {bm}")
         dag = {
             "execution_mode": "strict_deterministic",
             "nodes": [
