@@ -61,11 +61,24 @@
     "requires": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["framedag", "sdk", "python"],
+      "required": [
+        "framedag",
+        "sdk",
+        "python"
+      ],
       "properties": {
-        "framedag": {"type": "string", "minLength": 1},
-        "sdk": {"type": "string", "minLength": 1},
-        "python": {"type": "string", "minLength": 1}
+        "framedag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sdk": {
+          "type": "string",
+          "minLength": 1
+        },
+        "python": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "operators": {
@@ -74,7 +87,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "entry", "description"],
+        "required": [
+          "id",
+          "description"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -84,29 +100,74 @@
           "entry": {
             "type": "string",
             "minLength": 1,
-            "description": "Python entry file relative to the pack directory."
+            "description": "Python entry file relative to the pack directory (omit for builtin platform operators)."
           },
-          "name": {"type": "string"},
-          "description": {"type": "string", "minLength": 1},
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
           "defaults": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 300000},
-              "max_inputs": {"type": "integer", "minimum": 1, "maximum": 16},
-              "state_key": {"type": "string"}
+              "timeout_ms": {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 300000
+              },
+              "max_inputs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16
+              },
+              "state_key": {
+                "type": "string"
+              }
             }
           },
           "capabilities": {
             "type": "array",
-            "items": {"type": "string", "minLength": 1},
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
             "uniqueItems": true
           },
           "paramsSchema": {
             "type": "string",
             "description": "Optional JSON Schema for the node's params object, relative to the pack directory."
+          },
+          "builtin": {
+            "type": "boolean",
+            "default": false,
+            "description": "Operator is provided by a FrameDAG platform plugin (e.g. ort.yolo_detect, torch.classifier); no external source is registered."
+          },
+          "optional": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional builtin capability; e2e tests may skip when unavailable."
           }
-        }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "entry"
+            ]
+          },
+          {
+            "required": [
+              "builtin"
+            ],
+            "properties": {
+              "builtin": {
+                "const": true
+              }
+            }
+          }
+        ]
       }
     },
     "python": {
@@ -138,10 +199,19 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "path"],
+        "required": [
+          "name",
+          "path"
+        ],
         "properties": {
-          "name": {"type": "string", "minLength": 1},
-          "path": {"type": "string", "minLength": 1}
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -150,10 +220,58 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "path"],
+        "required": [
+          "name",
+          "path"
+        ],
         "properties": {
-          "name": {"type": "string", "minLength": 1},
-          "path": {"type": "string", "minLength": 1}
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "description": "Optional test entrypoints. kind=e2e tests are executed by tools/framedag_pack.py e2e.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "path"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "e2e",
+              "manual"
+            ],
+            "default": "e2e"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
         }
       }
     }

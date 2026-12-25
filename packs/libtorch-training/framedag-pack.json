@@ -1,0 +1,55 @@
+{
+  "schema": "framedag.pack.v1",
+  "id": "example.libtorch-training",
+  "name": "LibTorch Training and Inference Example Pack",
+  "version": "0.1.0",
+  "description": "E2E example/test pack for FrameDAG LibTorch training workflow and torch.classifier inference: dataset upload, trainer execution, model registration, deployment and Event v1.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sandbox>=0.1.0",
+    "python": ">=3.10"
+  },
+  "operators": [
+    {
+      "id": "torch.classifier",
+      "builtin": true,
+      "name": "LibTorch Image Classification",
+      "description": "Platform built-in LibTorch native/TorchScript classifier operator.",
+      "capabilities": ["builtin", "libtorch", "classification", "event_v1"]
+    }
+  ],
+  "docs": [
+    {
+      "name": "LibTorch training e2e pack guide",
+      "path": "README.md"
+    }
+  ],
+  "examples": [
+    {
+      "name": "torch_classifier_inference_dag",
+      "path": "examples/classifier_inference_dag.json"
+    }
+  ],
+  "tests": [
+    {
+      "name": "libtorch_training_e2e",
+      "kind": "e2e",
+      "path": "tests/test_libtorch_e2e.py",
+      "description": "Start control plane + worker + framedag_trainer, create dataset, run training job, register model, deploy torch.classifier and verify inference events.",
+      "requires": ["platform_build", "libtorch", "framedag_trainer"]
+    },
+    {
+      "name": "libtorch_model_api_workflow_cpp",
+      "kind": "manual",
+      "path": "tests/native/test_libtorch_workflow.cpp",
+      "description": "Original C++ GTest workflow exercising framedag_torch train/save/load/predict; requires building against platform framedag_torch."
+    },
+    {
+      "name": "playwright_training_gpu_ui",
+      "kind": "manual",
+      "path": "tests/playwright/training_gpu_e2e.js",
+      "description": "Playwright browser e2e for the Studio training workflow and live inference/event path."
+    }
+  ]
+}

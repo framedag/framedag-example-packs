@@ -1,0 +1,26 @@
+{
+  "id": "onnx-image-graph-bridge",
+  "name": "Image graph bridge with ONNX inference plugin",
+  "execution_mode": "strict_deterministic",
+  "nodes": [
+    {"id": "src", "type": "source.test_pattern", "inputs": {}},
+    {"id": "exp", "type": "image.exposure", "inputs": {"ev": 0.25}},
+    {
+      "id": "yolo",
+      "type": "ort.yolo_detect",
+      "inputs": {
+        "model_path": "__YOLO_MODEL__",
+        "input_width": 64,
+        "input_height": 64,
+        "conf": 0.25,
+        "labels": ["ok_part", "defect"]
+      }
+    },
+    {"id": "out", "type": "sink.whip_preview", "inputs": {}}
+  ],
+  "edges": [
+    {"from": "src:frame", "to": "exp:frame"},
+    {"from": "exp:frame", "to": "yolo:frame"},
+    {"from": "yolo:frame", "to": "out:frame"}
+  ]
+}

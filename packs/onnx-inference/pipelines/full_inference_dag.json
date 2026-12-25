@@ -1,0 +1,52 @@
+{
+  "id": "onnx-full-inference-e2e",
+  "name": "ONNX full inference DAG",
+  "execution_mode": "strict_deterministic",
+  "nodes": [
+    {"id": "src", "type": "source.test_pattern", "inputs": {}},
+    {"id": "prep", "type": "cv.preprocess", "inputs": {"blur_kernel": 3}},
+    {"id": "contour", "type": "cv.threshold_contour", "inputs": {"threshold": 150, "min_area": 400, "label": "block"}},
+    {
+      "id": "yolo",
+      "type": "ort.yolo_detect",
+      "inputs": {
+        "model_path": "__YOLO_MODEL__",
+        "input_width": 64,
+        "input_height": 64,
+        "conf": 0.25,
+        "labels": ["ok_part", "defect"]
+      }
+    },
+    {
+      "id": "cls",
+      "type": "ort.classifier",
+      "inputs": {
+        "model_path": "__CLS_MODEL__",
+        "labels": ["normal", "scratch", "stain"]
+      }
+    },
+    {"id": "track", "type": "track.bytetrack", "inputs": {"track_thresh": 0.4, "match_iou": 0.25, "max_lost": 10}},
+    {
+      "id": "zone",
+      "type": "rule.polygon_zone",
+      "inputs": {
+        "debounce_ms": 0,
+        "zones": [
+          {"name": "main_zone", "points": [[0, 0], [640, 0], [640, 360], [0, 360]]}
+        ]
+      }
+    },
+    {"id": "measure", "type": "cv.geometry_measure", "inputs": {"mm_per_pixel": 0.25, "min_width_mm": 5.0, "max_width_mm": 80.0}},
+    {"id": "hard", "type": "sink.hard_example", "inputs": {"min_conf": 0.25, "max_conf": 0.65, "max_per_min": 60}}
+  ],
+  "edges": [
+    {"from": "src:frame", "to": "prep:frame"},
+    {"from": "prep:frame", "to": "contour:frame"},
+    {"from": "contour:frame", "to": "yolo:frame"},
+    {"from": "yolo:frame", "to": "cls:frame"},
+    {"from": "cls:frame", "to": "track:frame"},
+    {"from": "track:frame", "to": "zone:frame"},
+    {"from": "zone:frame", "to": "measure:frame"},
+    {"from": "measure:frame", "to": "hard:frame"}
+  ]
+}

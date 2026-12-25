@@ -1,0 +1,14 @@
+{
+  "id": "torch-infer-example",
+  "name": "Torch classifier inference example",
+  "execution_mode": "strict_deterministic",
+  "nodes": [
+    {"id": "src", "type": "source.test_pattern", "inputs": {"width": 320, "height": 240, "target_fps": 5}},
+    {"id": "cls", "type": "torch.classifier", "inputs": {"model_id": "__MODEL_ID__"}},
+    {"id": "out", "type": "sink.whip_preview", "inputs": {}}
+  ],
+  "edges": [
+    {"from": "src:frame", "to": "cls:frame"},
+    {"from": "cls:frame", "to": "out:frame"}
+  ]
+}

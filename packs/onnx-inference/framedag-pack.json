@@ -1,0 +1,88 @@
+{
+  "schema": "framedag.pack.v1",
+  "id": "example.onnx-inference",
+  "name": "ONNX Runtime Inference Example Pack",
+  "version": "0.1.0",
+  "description": "E2E example/test pack for FrameDAG ONNX Runtime inference operators: model upload/benchmark/metadata injection, YOLO detection, classification, tracking, zone, measurement and Event v1 checks.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sandbox>=0.1.0",
+    "python": ">=3.10"
+  },
+  "operators": [
+    {
+      "id": "ort.yolo_detect",
+      "builtin": true,
+      "name": "ONNX Object Detection (YOLO)",
+      "description": "Platform built-in ONNX Runtime YOLO detection operator (Letterbox + decode + NMS).",
+      "capabilities": ["builtin", "onnxruntime", "detection", "event_v1"]
+    },
+    {
+      "id": "ort.classifier",
+      "builtin": true,
+      "name": "ONNX Image Classification",
+      "description": "Platform built-in ONNX Runtime classifier operator with classification events.",
+      "capabilities": ["builtin", "onnxruntime", "classification", "event_v1"]
+    },
+    {
+      "id": "ov.yolo_detect",
+      "builtin": true,
+      "optional": true,
+      "name": "OpenVINO Object Detection (YOLO)",
+      "description": "Optional platform OpenVINO backend plugin operator when built.",
+      "capabilities": ["builtin", "optional", "openvino", "detection"]
+    },
+    {
+      "id": "ov.classifier",
+      "builtin": true,
+      "optional": true,
+      "name": "OpenVINO Image Classification",
+      "description": "Optional platform OpenVINO backend plugin operator when built.",
+      "capabilities": ["builtin", "optional", "openvino", "classification"]
+    },
+    {
+      "id": "trt.yolo_detect",
+      "builtin": true,
+      "optional": true,
+      "name": "TensorRT Object Detection (YOLO)",
+      "description": "Optional platform TensorRT backend plugin operator when built.",
+      "capabilities": ["builtin", "optional", "tensorrt", "detection"]
+    },
+    {
+      "id": "trt.classifier",
+      "builtin": true,
+      "optional": true,
+      "name": "TensorRT Image Classification",
+      "description": "Optional platform TensorRT backend plugin operator when built.",
+      "capabilities": ["builtin", "optional", "tensorrt", "classification"]
+    }
+  ],
+  "docs": [
+    {
+      "name": "ONNX inference pack guide",
+      "path": "README.md"
+    }
+  ],
+  "examples": [
+    {"name": "full_inference_dag", "path": "pipelines/full_inference_dag.json"},
+    {"name": "model_metadata_injection", "path": "pipelines/model_metadata_injection.json"},
+    {"name": "classifier_only", "path": "pipelines/classifier_only.json"},
+    {"name": "image_graph_onnx", "path": "pipelines/image_graph_onnx.json"}
+  ],
+  "tests": [
+    {
+      "name": "onnx_inference_e2e",
+      "kind": "e2e",
+      "path": "tests/test_onnx_e2e.py",
+      "description": "Start platform services, generate test ONNX models, upload/benchmark/metadata inject, debug inference DAGs and verify Event v1 outputs.",
+      "requires": ["platform_build", "ort_plugin"]
+    },
+    {
+      "name": "onnx_model_generator",
+      "kind": "manual",
+      "path": "scripts/gen_test_onnx.py",
+      "description": "Generate deterministic test_yolo.onnx and test_cls.onnx without external Python dependencies."
+    }
+  ]
+}

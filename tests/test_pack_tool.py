@@ -36,7 +36,9 @@ class PackToolTest(unittest.TestCase):
         self.assertIn("foundation.sam", proc.stdout)
         self.assertIn("foundation.vggt", proc.stdout)
         self.assertIn("foundation.fourdgs", proc.stdout)
-        self.assertIn("validation passed: 3 pack(s)", proc.stdout)
+        self.assertIn("example.onnx-inference", proc.stdout)
+        self.assertIn("example.libtorch-training", proc.stdout)
+        self.assertIn("validation passed: 5 pack(s)", proc.stdout)
 
     def test_list_json_contains_operators(self) -> None:
         proc = run_tool("list", "--json")
@@ -44,7 +46,13 @@ class PackToolTest(unittest.TestCase):
         packs = {p["id"]: p for p in json.loads(proc.stdout)}
         self.assertEqual(
             set(packs),
-            {"foundation.sam", "foundation.vggt", "foundation.fourdgs"},
+            {
+                "foundation.sam",
+                "foundation.vggt",
+                "foundation.fourdgs",
+                "example.onnx-inference",
+                "example.libtorch-training",
+            },
         )
         self.assertEqual(packs["foundation.sam"]["operators"][0]["id"], "sam_segment_py")
         self.assertEqual(packs["foundation.vggt"]["operators"][0]["id"], "vggt_reconstruct_py")
@@ -57,7 +65,7 @@ class PackToolTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         for op in ("sam_segment_py", "vggt_reconstruct_py", "fourdgs_reconstruct_py"):
             self.assertIn(f"id={op}", proc.stdout)
-        self.assertIn("registered 3 pack(s), 3 operator(s) (dry-run)", proc.stdout)
+        self.assertIn("registered 5 pack(s), 3 operator(s) (dry-run)", proc.stdout)
 
     def test_demo_checksum_verification(self) -> None:
         proc = subprocess.run(
@@ -98,6 +106,53 @@ class PackToolTest(unittest.TestCase):
             proc = run_tool("validate", "--repo-root", str(fake_root))
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn("model weight file", proc.stderr)
+
+    def test_e2e_runs_declared_test_with_pack_env(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="framedag_pack_e2e_test_") as td:
+            fake_root = Path(td)
+            pack_dir = fake_root / "packs" / "toy"
+            (pack_dir / "tests").mkdir(parents=True)
+            (pack_dir / "framedag-pack.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "framedag.pack.v1",
+                        "id": "test.toy",
+                        "name": "Toy",
+                        "version": "0.1.0",
+                        "description": "toy e2e pack",
+                        "license": "Apache-2.0",
+                        "requires": {
+                            "framedag": ">=0.1.0",
+                            "sdk": "framedag-sandbox>=0.1.0",
+                            "python": ">=3.10",
+                        },
+                        "operators": [
+                            {"id": "toy.builtin", "builtin": True, "description": "builtin"}
+                        ],
+                        "tests": [
+                            {"name": "toy_e2e", "kind": "e2e", "path": "tests/test_toy.py"}
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (pack_dir / "tests" / "test_toy.py").write_text(
+                "import os, sys\n"
+                "assert os.environ.get('FRAMEDAG_PACK_ID') == 'test.toy'\n"
+                "assert os.environ.get('FRAMEDAG_PACK_DIR', '').endswith('toy')\n"
+                "assert os.environ.get('FRAMEDAG_PLATFORM_DIR')\n"
+                "assert os.environ.get('FRAMEDAG_BUILD_DIR')\n"
+                "print('TOY_E2E_OK')\n",
+                encoding="utf-8",
+            )
+            proc = run_tool(
+                "e2e", "test.toy", "--repo-root", str(fake_root),
+                "--platform-root", str(fake_root / "platform"),
+                "--build-dir", str(fake_root / "platform-build"),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertIn("TOY_E2E_OK", proc.stdout)
+            self.assertIn("e2e passed: 1 test(s)", proc.stdout)
 
     def test_register_posts_sources_with_bearer_auth(self) -> None:
         requests: list[dict] = []

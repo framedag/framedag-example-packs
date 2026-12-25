@@ -1,0 +1,21 @@
+{
+  "id": "onnx-classifier-e2e",
+  "name": "ONNX classifier debug",
+  "execution_mode": "strict_deterministic",
+  "nodes": [
+    {"id": "src", "type": "source.test_pattern", "inputs": {}},
+    {
+      "id": "cls",
+      "type": "ort.classifier",
+      "inputs": {
+        "model_path": "__CLS_MODEL__",
+        "labels": ["normal", "scratch", "stain"]
+      }
+    },
+    {"id": "out", "type": "sink.whip_preview", "inputs": {}}
+  ],
+  "edges": [
+    {"from": "src:frame", "to": "cls:frame"},
+    {"from": "cls:frame", "to": "out:frame"}
+  ]
+}

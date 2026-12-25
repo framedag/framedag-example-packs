@@ -13,6 +13,8 @@ run FrameDAG.
 | SAM prompt segmentation | `foundation.sam` | `sam_segment_py` | `packs/sam/requirements.txt` | `packs/sam/README.md` |
 | VGGT multi-view reconstruction | `foundation.vggt` | `vggt_reconstruct_py` | `packs/vggt/requirements.txt` | `packs/vggt/README.md` |
 | 4D Gaussian Splatting | `foundation.fourdgs` | `fourdgs_reconstruct_py` | `packs/fourdgs/requirements.txt` | `packs/fourdgs/README.md` |
+| ONNX Runtime inference e2e tests | `example.onnx-inference` | `ort.yolo_detect`, `ort.classifier` (builtin) | platform runtime | `packs/onnx-inference/README.md` |
+| LibTorch training/inference e2e tests | `example.libtorch-training` | `torch.classifier` (builtin) | platform LibTorch build | `packs/libtorch-training/README.md` |
 
 Detailed guides:
 
@@ -68,10 +70,17 @@ Manifest fields:
 - `usageRestrictions[]` — optional list of human-readable restrictions for
   referenced models/datasets (e.g. VGGT-1B non-commercial checkpoint, demo data
   attribution), printed on `register`.
-- `operators[]` — `id` (matches `@operator(...)`), `entry` (single-file Python
-  entry within the pack, ≤512 KiB for the Phase-1 custom-operator registry),
-  `description`, optional `defaults` (`timeout_ms`, `max_inputs`, `state_key`),
+- `operators[]` — `id` (matches `@operator(...)` for Python operators),
+  `description`; external Python operators set `entry` (single-file Python entry
+  within the pack, ≤512 KiB for the Phase-1 custom-operator registry), while
+  builtin platform operators set `"builtin": true` (and optional `"optional": true`).
+  Optional fields: `defaults` (`timeout_ms`, `max_inputs`, `state_key`),
   `capabilities`, `paramsSchema`.
+- `tests[]` — test entrypoints: `name`, `kind` (`e2e` default, or `manual`),
+  `path` (pack-relative `.py` for e2e; other files allowed for manual tests),
+  optional `description` / `requires`. `framedag_pack.py e2e` runs `kind=e2e`
+  tests with `FRAMEDAG_PLATFORM_DIR`, `FRAMEDAG_BUILD_DIR`, `FRAMEDAG_PACK_DIR`
+  and `FRAMEDAG_EXAMPLE_PACKS_ROOT` set.
 - `python.requirements` — declarative dependency list; FrameDAG never runs
   `pip install` during deployment.
 - `assets.models` — optional `models.json` describing URIs/licenses and pinned
@@ -100,11 +109,14 @@ python3 tools/framedag_pack.py register \
 # or a scoped API key: --api-key "$FRAMEDAG_API_KEY"
 # dry-run / inspect what would be uploaded:
 python3 tools/framedag_pack.py register --dry-run
+
+# run complete pack e2e tests (e.g. ONNX Runtime / LibTorch examples)
+python3 tools/framedag_pack.py e2e --platform-root ../framedag-platform --build-dir ../framedag-platform/build
 ```
 
-Registration uploads each operator's single entry source to
-`POST /v1/custom-operators`; FrameDAG's control plane then bundles the source
-into `python.custom_op` DAGs. For local development you can skip registration
+Registration uploads each external Python operator's single entry source to
+`POST /v1/custom-operators` (builtin operator entries are skipped); FrameDAG's
+control plane then bundles the source into `python.custom_op` DAGs. For local development you can skip registration
 and point `python.custom_op` at `operator_dir = packs/<pack>/src` with
 `params` from the pack's example/config JSON.
 
@@ -131,11 +143,21 @@ included in this repository.
 # contract/CLI tests (stdlib only, runs in CI)
 python3 -m unittest discover -s tests -p 'test_pack_tool.py' -v
 
+# Pack e2e tests through the pack CLI (require built framedag-platform):
+python3 tools/framedag_pack.py e2e example.onnx-inference \
+  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+python3 tools/framedag_pack.py e2e example.libtorch-training \
+  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+
 # optional model/GPU integration tests (require FrameDAG + downloaded models)
 FRAMEDAG_PLATFORM_DIR=../framedag-platform FRAMEDAG_ENABLE_RESEARCH_MODELS=1 \
 FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1 \
   /opt/framedag-python/bin/python -m unittest discover -s tests -p 'test_*_example.py' -v
 ```
+
+The ONNX and LibTorch packs carry the extracted platform e2e test cases
+(`test_onnx_e2e.py` / `test_libtorch_e2e.py`), deterministic fixtures,
+pipeline templates, manual native/Playwright tests and recorded evidence.
 
 VGGT-1B weights are CC-BY-NC-4.0 (non-commercial); enabling VGGT checks requires
 `FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1` in addition to

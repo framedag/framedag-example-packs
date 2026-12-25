@@ -9,6 +9,8 @@ Usage (from the repository root):
     python3 tools/framedag_pack.py validate [PACK ...]
     python3 tools/framedag_pack.py register [PACK ...] \
         --url http://127.0.0.1:4000 --token "$FRAMEDAG_TOKEN" [--dry-run]
+    python3 tools/framedag_pack.py e2e [PACK ...] \
+        [--platform-root ../framedag-platform] [--build-dir ../framedag-platform/build]
 
 A pack is a directory under ``packs/`` containing ``framedag-pack.json``.
 The tool uses only the Python standard library. ``register`` uploads each
@@ -45,10 +47,13 @@ SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 PACK_KEYS = {
     "schema", "id", "name", "version", "description", "license", "notices",
     "usageRestrictions", "requires", "operators", "python", "assets", "docs", "examples",
+    "tests",
 }
 OPERATOR_KEYS = {
     "id", "entry", "name", "description", "defaults", "capabilities", "paramsSchema",
+    "builtin", "optional",
 }
+TEST_KEYS = {"name", "kind", "path", "description", "requires"}
 DEFAULTS_KEYS = {"timeout_ms", "max_inputs", "state_key"}
 MODEL_KEYS = {
     "id", "name", "uri", "license", "required", "revision", "sha256",
@@ -265,10 +270,20 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
             errors.append(f"duplicate operator id in manifest: {op_id}")
         else:
             seen_ops.add(op_id)
-        for key in ("entry", "description"):
-            errors.extend(_check_string(op, key))
+        errors.extend(_check_string(op, "description"))
+        builtin = op.get("builtin", False)
+        if not isinstance(builtin, bool):
+            errors.append(f"operator {op_id}: builtin must be boolean")
+            builtin = False
+        if "optional" in op and not isinstance(op["optional"], bool):
+            errors.append(f"operator {op_id}: optional must be boolean")
         entry = op.get("entry")
-        if isinstance(entry, str):
+        if builtin:
+            if entry is not None:
+                errors.append(f"operator {op_id}: builtin operator must not declare entry")
+        elif not isinstance(entry, str) or not entry:
+            errors.append(f"operator {op_id}: missing 'entry' (or set builtin: true)")
+        else:
             try:
                 entry_path = _safe_pack_path(pack_dir, entry)
                 if entry_path.suffix != ".py":
@@ -371,6 +386,45 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
                     _safe_pack_path(pack_dir, item["path"])
                 except PackError as exc:
                     errors.append(f"{section}[{idx}].path: {exc}")
+
+    tests = manifest.get("tests")
+    if tests is not None:
+        if not isinstance(tests, list):
+            errors.append("'tests' must be an array")
+        else:
+            seen_tests: set[str] = set()
+            for idx, item in enumerate(tests):
+                if not isinstance(item, dict):
+                    errors.append(f"tests[{idx}] must be an object")
+                    continue
+                extra = sorted(set(item) - TEST_KEYS)
+                if extra:
+                    errors.append(f"tests[{idx}] unknown keys: {', '.join(extra)}")
+                for key in ("name", "path"):
+                    errors.extend(_check_string(item, key))
+                if isinstance(item.get("name"), str):
+                    if item["name"] in seen_tests:
+                        errors.append(f"duplicate test name: {item['name']}")
+                    seen_tests.add(item["name"])
+                kind = item.get("kind", "e2e")
+                if kind not in ("e2e", "manual"):
+                    errors.append(f"tests[{idx}].kind must be 'e2e' or 'manual'")
+                req = item.get("requires")
+                if req is not None and (
+                    not isinstance(req, list)
+                    or not all(isinstance(x, str) and x for x in req)
+                    or len(set(req)) != len(req)
+                ):
+                    errors.append(f"tests[{idx}].requires must be a unique string array")
+                if isinstance(item.get("path"), str):
+                    try:
+                        test_path = _safe_pack_path(pack_dir, item["path"])
+                        if not test_path.is_file():
+                            errors.append(f"tests[{idx}].path is not a file: {item['path']}")
+                        elif kind == "e2e" and test_path.suffix != ".py":
+                            errors.append(f"tests[{idx}]: e2e test must be a .py file: {item['path']}")
+                    except PackError as exc:
+                        errors.append(f"tests[{idx}].path: {exc}")
 
     # Model weights/checkpoints must never be committed inside a pack.
     for p in _iter_repo_weight_files(pack_dir):
@@ -528,6 +582,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
 def _register_payload(pack_dir: Path, manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
     payloads: List[Dict[str, Any]] = []
     for op in manifest.get("operators") or []:
+        if op.get("builtin"):
+            continue
         entry = _safe_pack_path(pack_dir, op["entry"])
         source = entry.read_text(encoding="utf-8")
         if len(source.encode("utf-8")) > MAX_PLATFORM_SOURCE_BYTES:
@@ -617,6 +673,65 @@ def cmd_register(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_e2e(args: argparse.Namespace) -> int:
+    root = Path(args.repo_root).resolve()
+    errors, loaded = validate_repo(root, args.packs)
+    if errors:
+        for e in errors:
+            print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+    platform_root = Path(
+        args.platform_root
+        or os.environ.get("FRAMEDAG_PLATFORM_DIR")
+        or (root.parent / "framedag-platform")
+    ).resolve()
+    build_dir = Path(
+        args.build_dir
+        or os.environ.get("FRAMEDAG_BUILD_DIR")
+        or (platform_root / "build")
+    ).resolve()
+    plan: List[Tuple[Dict[str, Any], Path, Path, Path]] = []
+    for pack_dir, manifest in loaded:
+        for test in manifest.get("tests") or []:
+            if test.get("kind", "e2e") != "e2e":
+                continue
+            test_path = _safe_pack_path(pack_dir, test["path"])
+            plan.append((test, pack_dir, manifest, test_path))
+    if not plan:
+        print("no e2e tests declared by selected packs")
+        return 0
+    env = dict(os.environ)
+    env["FRAMEDAG_EXAMPLE_PACKS_ROOT"] = str(root)
+    env["FRAMEDAG_PLATFORM_DIR"] = str(platform_root)
+    env["FRAMEDAG_BUILD_DIR"] = str(build_dir)
+    failed: List[str] = []
+    for test, pack_dir, manifest, test_path in plan:
+        label = f"{manifest.get('id', pack_dir.name)}:{test['name']}"
+        print(f"[e2e] {label} -> {test_path.relative_to(root)}", flush=True)
+        child_env = dict(env)
+        child_env["FRAMEDAG_PACK_DIR"] = str(pack_dir)
+        child_env["FRAMEDAG_PACK_ID"] = str(manifest.get("id", ""))
+        proc = subprocess_run_python(test_path, cwd=root, env=child_env)
+        if proc != 0:
+            failed.append(label)
+            print(f"[e2e] FAIL {label} (exit {proc})", file=sys.stderr)
+        else:
+            print(f"[e2e] PASS {label}")
+    if failed:
+        print(f"e2e failed: {', '.join(failed)}", file=sys.stderr)
+        return 1
+    print(f"e2e passed: {len(plan)} test(s)")
+    return 0
+
+
+def subprocess_run_python(script: Path, cwd: Path, env: Dict[str, str]) -> int:
+    import subprocess
+
+    return subprocess.run(
+        [sys.executable, str(script)], cwd=str(cwd), env=env, check=False
+    ).returncode
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -643,6 +758,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_reg.add_argument("--api-key", default="", help="Scoped API key (or FRAMEDAG_API_KEY)")
     p_reg.add_argument("--dry-run", action="store_true")
     p_reg.set_defaults(func=cmd_register)
+
+    p_e2e = sub.add_parser("e2e", parents=[common_root], help="Run pack-declared e2e tests")
+    p_e2e.add_argument("packs", nargs="*", help="Pack ids or paths (default: all packs with e2e tests)")
+    p_e2e.add_argument("--platform-root", default="")
+    p_e2e.add_argument("--build-dir", default="")
+    p_e2e.set_defaults(func=cmd_e2e)
     return ap
 
 
