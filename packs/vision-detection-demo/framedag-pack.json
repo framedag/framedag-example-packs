@@ -1,0 +1,213 @@
+{
+  "schema": "framedag.pack",
+  "id": "example.vision-detection-demo",
+  "name": "Vision Detection Demo Pack",
+  "version": "0.1.0",
+  "description": "Reference multi-file detection algorithm pack demonstrating uv-isolated training recipes, streaming metrics, checkpoints, post-training bundle export with preprocess contract, and inference operator integration.",
+  "license": "Apache-2.0",
+  "requires": {
+    "framedag": ">=0.1.0",
+    "sdk": "framedag-sdk>=0.1.0",
+    "python": ">=3.10"
+  },
+  "runtimeEnv": {
+    "python": {
+      "version": ">=3.10",
+      "requirements": "requirements.txt",
+      "systemSitePackages": true
+    }
+  },
+  "recipes": [
+    {
+      "id": "box_template_detector",
+      "name": "Box Template Detector",
+      "description": "Lightweight bounding-box detector recipe trained from YOLO or COCO annotated datasets.",
+      "task": "detection",
+      "datasetFormats": [
+        "yolo",
+        "coco"
+      ],
+      "entry": "src/train.py:train",
+      "runtime": "python_pack",
+      "framework": "python",
+      "primaryMetric": {
+        "key": "val_mAP50",
+        "label": "Val mAP@0.5",
+        "direction": "max"
+      },
+      "metricSpecs": [
+        {
+          "key": "train_loss",
+          "label": "Train Loss",
+          "group": "loss"
+        },
+        {
+          "key": "val_mAP50",
+          "label": "Val mAP@0.5",
+          "group": "score"
+        },
+        {
+          "key": "val_recall",
+          "label": "Val Recall",
+          "group": "score"
+        }
+      ],
+      "configSchema": [
+        {
+          "key": "epochs",
+          "label": "Epochs",
+          "type": "int",
+          "default": 6,
+          "min": 1,
+          "max": 200,
+          "group": "basic",
+          "description": "Number of training epochs."
+        },
+        {
+          "key": "input_size",
+          "label": "Input Size",
+          "type": "int",
+          "default": 320,
+          "min": 32,
+          "max": 2048,
+          "group": "basic",
+          "description": "Square resize dimension used in the preprocess contract."
+        },
+        {
+          "key": "device",
+          "label": "Device",
+          "type": "select",
+          "default": "cpu",
+          "options": [
+            "auto",
+            "cpu",
+            "cuda"
+          ],
+          "group": "basic"
+        },
+        {
+          "key": "learning_rate",
+          "label": "Learning Rate",
+          "type": "float",
+          "default": 0.01,
+          "min": 0.0001,
+          "max": 1.0,
+          "step": 0.001,
+          "group": "advanced"
+        },
+        {
+          "key": "conf_threshold",
+          "label": "Confidence Threshold",
+          "type": "float",
+          "default": 0.35,
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.05,
+          "group": "advanced"
+        },
+        {
+          "key": "seed",
+          "label": "Random Seed",
+          "type": "int",
+          "default": 42,
+          "min": 0,
+          "group": "advanced"
+        }
+      ],
+      "exporters": [
+        "export_detector_bundle"
+      ]
+    }
+  ],
+  "exporters": [
+    {
+      "id": "export_detector_bundle",
+      "name": "Detector Deployment Bundle",
+      "description": "Exports the trained detector together with its preprocess contract and class priors.",
+      "fromFormat": "json",
+      "toFormat": "bundle",
+      "entry": "src/export.py:export",
+      "emitsContract": true
+    }
+  ],
+  "operators": [
+    {
+      "id": "demo_box_detect_py",
+      "entry": "src/infer.py:DemoBoxDetector",
+      "name": "Box Template Detector Inference",
+      "description": "Emits detections from a trained Vision Detection Demo bundle.",
+      "category": "ai_infer",
+      "task": "detection",
+      "params": [
+        {
+          "name": "model_id",
+          "type": "ModelRef",
+          "label": "Detector Model",
+          "task": "detection",
+          "packId": "example.vision-detection-demo",
+          "required": true
+        },
+        {
+          "name": "conf",
+          "type": "Float",
+          "label": "Confidence Threshold",
+          "default": 0.35,
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.05,
+          "hotPatch": true
+        },
+        {
+          "name": "max_detections",
+          "type": "Int",
+          "label": "Max Detections",
+          "default": 50,
+          "min": 1,
+          "max": 500,
+          "group": "advanced",
+          "hotPatch": true
+        }
+      ],
+      "modelBinding": {
+        "runtime": "python",
+        "framework": "python",
+        "inputs": {
+          "model_path": "$artifact.bundle",
+          "preprocess_contract": "$preprocessContract",
+          "labels": "$labels"
+        }
+      },
+      "implementations": [
+        {
+          "backend": "python",
+          "kind": "python",
+          "entry": "src/infer.py:DemoBoxDetector",
+          "acceptsFormats": [
+            "bundle",
+            "json"
+          ],
+          "profiles": [
+            "auto_best",
+            "python_debug",
+            "python"
+          ],
+          "priority": 40
+        }
+      ],
+      "defaults": {
+        "timeout_ms": 5000
+      },
+      "capabilities": [
+        "single_frame",
+        "detection",
+        "event_v1"
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "name": "Vision Detection Demo guide",
+      "path": "README.md"
+    }
+  ]
+}

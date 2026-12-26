@@ -17,7 +17,10 @@
   ],
   "properties": {
     "schema": {
-      "const": "framedag.pack.v1"
+      "enum": [
+        "framedag.pack",
+        "framedag.pack.v1"
+      ]
     },
     "id": {
       "type": "string",
@@ -109,6 +112,26 @@
             "type": "string",
             "minLength": 1
           },
+          "task": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inputs": {
+            "type": "array",
+            "items": { "type": "object" }
+          },
+          "outputs": {
+            "type": "array",
+            "items": { "type": "object" }
+          },
+          "params": {
+            "type": "array",
+            "items": { "type": "object" }
+          },
           "defaults": {
             "type": "object",
             "additionalProperties": false,
@@ -189,6 +212,65 @@
                 "type": "object",
                 "minProperties": 1,
                 "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "implementations": {
+            "type": "array",
+            "description": "Multi-backend execution implementations for a single logical operator.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "backend",
+                "kind"
+              ],
+              "properties": {
+                "backend": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "kind": {
+                  "enum": [
+                    "native_plugin",
+                    "python"
+                  ]
+                },
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "entry": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "acceptsFormats": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                },
+                "profiles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                },
+                "priority": {
+                  "type": "integer"
+                },
+                "defaultDevice": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "defaultPrecision": {
                   "type": "string",
                   "minLength": 1
                 }
@@ -357,6 +439,47 @@
           "uniqueItems": true
         }
       }
+    },
+    "runtimeEnv": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "python": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": { "type": "string", "minLength": 1 },
+            "requirements": { "type": "string", "minLength": 1 },
+            "lockfile": { "type": "string", "minLength": 1 },
+            "systemSitePackages": { "type": "boolean" }
+          }
+        },
+        "native": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "buildScript": { "type": "string", "minLength": 1 },
+            "description": { "type": "string", "minLength": 1 },
+            "outputs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+          }
+        }
+      }
+    },
+    "recipes": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "exporters": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "evaluators": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "templates": {
+      "type": "array",
+      "items": { "type": "object" }
     },
     "trainer": {
       "type": "object",

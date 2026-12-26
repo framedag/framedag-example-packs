@@ -40,7 +40,8 @@ class PackToolTest(unittest.TestCase):
         self.assertIn("example.openvino-inference", proc.stdout)
         self.assertIn("example.tensorrt-inference", proc.stdout)
         self.assertIn("example.libtorch-training", proc.stdout)
-        self.assertIn("validation passed: 7 pack(s)", proc.stdout)
+        self.assertIn("example.vision-detection-demo", proc.stdout)
+        self.assertIn("validation passed: 8 pack(s)", proc.stdout)
 
     def test_list_json_contains_operators(self) -> None:
         proc = run_tool("list", "--json")
@@ -56,6 +57,7 @@ class PackToolTest(unittest.TestCase):
                 "example.openvino-inference",
                 "example.tensorrt-inference",
                 "example.libtorch-training",
+                "example.vision-detection-demo",
             },
         )
         self.assertEqual(packs["foundation.sam"]["operators"][0]["id"], "sam_segment_py")
@@ -63,13 +65,16 @@ class PackToolTest(unittest.TestCase):
         self.assertEqual(
             packs["foundation.fourdgs"]["operators"][0]["id"], "fourdgs_reconstruct_py"
         )
+        self.assertEqual(
+            packs["example.vision-detection-demo"]["operators"][0]["id"], "demo_box_detect_py"
+        )
 
     def test_register_dry_run_uploads_operator_entries(self) -> None:
         proc = run_tool("register", "--dry-run")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        for op in ("sam_segment_py", "vggt_reconstruct_py", "fourdgs_reconstruct_py"):
+        for op in ("sam_segment_py", "vggt_reconstruct_py", "fourdgs_reconstruct_py", "demo_box_detect_py"):
             self.assertIn(f"id={op}", proc.stdout)
-        self.assertIn("registered 7 pack(s), 3 operator(s) (dry-run)", proc.stdout)
+        self.assertIn("registered 8 pack(s), 4 operator(s) (dry-run)", proc.stdout)
 
     def test_demo_checksum_verification(self) -> None:
         proc = subprocess.run(
@@ -278,6 +283,91 @@ class PackToolTest(unittest.TestCase):
         self.assertEqual(req["auth"], "Bearer test-token")
         self.assertEqual(req["body"]["id"], "sam_segment_py")
         self.assertIn("@operator(\"sam_segment_py\")", req["body"]["source"])
+
+    def test_demo_box_detector_describe_and_lifecycle(self) -> None:
+        sdk_dir = ROOT.parent / "framedag-platform" / "sdk" / "python"
+        if not sdk_dir.is_dir():
+            self.skipTest("framedag-platform/sdk/python not present alongside repo")
+        try:
+            import numpy as np  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed")
+
+        import importlib.util
+
+        added_path = False
+        if str(sdk_dir) not in sys.path:
+            sys.path.insert(0, str(sdk_dir))
+            added_path = True
+        try:
+            from framedag_sdk import FrameView, OperatorContext, get_operator_descriptor
+
+            infer_path = ROOT / "packs" / "vision-detection-demo" / "src" / "infer.py"
+            spec = importlib.util.spec_from_file_location("demo_box_detect_mod", infer_path)
+            assert spec is not None and spec.loader is not None
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+
+            cls = mod.DemoBoxDetector
+            desc = cls.describe()
+            self.assertEqual(desc["typeId"], "demo_box_detect_py")
+            self.assertEqual(desc["category"], "ai_infer")
+            self.assertEqual(desc["task"], "detection")
+            ports = {p["name"]: p for p in desc["inputPorts"]}
+            self.assertIn("model_id", ports)
+            self.assertEqual(ports["model_id"]["ui"]["widget"], "model_select")
+            self.assertEqual(ports["model_id"]["ui"]["task"], "detection")
+            self.assertIn("conf", ports)
+            self.assertTrue(ports["conf"]["ui"].get("hotPatch"))
+            self.assertIn("max_detections", ports)
+            self.assertEqual(ports["max_detections"]["ui"].get("group"), "advanced")
+            self.assertIsNotNone(get_operator_descriptor("demo_box_detect_py"))
+
+            with tempfile.TemporaryDirectory(prefix="fd_demo_det_") as td:
+                bundle_path = Path(td) / "model.bundle"
+                bundle_path.write_text(
+                    json.dumps(
+                        {
+                            "labels": ["person", "helmet"],
+                            "priors": {
+                                "person": [0.5, 0.5, 0.4, 0.6],
+                                "helmet": [0.5, 0.25, 0.2, 0.2],
+                            },
+                            "confThreshold": 0.4,
+                            "preprocessContract": {"colorSpace": "RGB"},
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                inst = cls()
+                ctx = OperatorContext(
+                    operator_id="demo_box_detect_py",
+                    model_id="mdl_demo",
+                    model_artifacts=[{"format": "bundle", "path": str(bundle_path)}],
+                    preprocess_contract={"colorSpace": "RGB"},
+                )
+                inst.apply_params({"model_id": "mdl_demo", "conf": 0.45, "max_detections": 1})
+                inst.setup(ctx)
+
+                import numpy as np
+
+                frame = FrameView(frame_id=1, array=np.zeros((100, 200, 3), dtype=np.uint8), annotations={})
+                out = inst.process(frame)
+                self.assertTrue(out["bundle_loaded"])
+                self.assertEqual(out["preprocess_color_space"], "RGB")
+                self.assertEqual(len(out["detections"]), 1)
+                self.assertEqual(out["detections"][0]["label"], "person")
+                self.assertTrue(out.get("events"))
+                self.assertEqual(out["events"][0]["eventType"], "inference.detection")
+
+                changed = inst.apply_params({"model_id": "mdl_demo", "conf": 0.6, "max_detections": 5})
+                inst.on_param_update(changed, ctx)
+                out2 = inst.process(frame)
+                self.assertEqual(len(out2["detections"]), 2)
+                self.assertGreaterEqual(out2["detections"][0]["score"], 0.6)
+        finally:
+            if added_path and str(sdk_dir) in sys.path:
+                sys.path.remove(str(sdk_dir))
 
 
 if __name__ == "__main__":

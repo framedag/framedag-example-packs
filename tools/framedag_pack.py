@@ -34,6 +34,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 PACK_SCHEMA = "framedag.pack.v1"
+ALLOWED_PACK_SCHEMAS = {"framedag.pack", "framedag.pack.v1"}
 MODELS_SCHEMA = "framedag.pack.models.v1"
 MAX_PLATFORM_SOURCE_BYTES = 512 * 1024
 FORBIDDEN_WEIGHT_SUFFIXES = {".safetensors", ".pt", ".pth", ".ckpt", ".onnx", ".gguf"}
@@ -46,12 +47,14 @@ SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 PACK_KEYS = {
     "schema", "id", "name", "version", "description", "license", "notices",
-    "usageRestrictions", "requires", "operators", "python", "assets", "docs", "examples",
-    "tests", "build", "trainer",
+    "usageRestrictions", "requires", "runtimeEnv", "recipes", "exporters",
+    "evaluators", "templates", "operators", "python", "assets", "docs",
+    "examples", "tests", "build", "trainer",
 }
 OPERATOR_KEYS = {
     "id", "entry", "name", "description", "defaults", "capabilities", "paramsSchema",
-    "builtin", "native", "optional", "modelBinding",
+    "builtin", "native", "optional", "modelBinding", "implementations", "task", "category",
+    "inputs", "outputs", "params",
 }
 MODEL_BINDING_KEYS = {"runtime", "framework", "format", "defaultDevice", "defaultPrecision", "inputs"}
 TRAINER_KEYS = {"runtime", "framework", "protocol", "binary", "description"}
@@ -211,8 +214,8 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
         errors.append(f"unknown top-level manifest keys: {', '.join(extra_top)}")
     for key in ("schema", "id", "name", "version", "description", "license"):
         errors.extend(_check_string(manifest, key))
-    if manifest.get("schema") != PACK_SCHEMA:
-        errors.append(f"schema must be '{PACK_SCHEMA}'")
+    if manifest.get("schema") not in ALLOWED_PACK_SCHEMAS:
+        errors.append(f"schema must be one of {sorted(ALLOWED_PACK_SCHEMAS)}")
     pid = manifest.get("id", "")
     if isinstance(pid, str) and not PACK_ID_RE.match(pid):
         errors.append(f"invalid pack id '{pid}' (lower-case letters/digits/._-, 2..64 chars)")
@@ -274,6 +277,7 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
         else:
             seen_ops.add(op_id)
         errors.extend(_check_string(op, "description"))
+        errors.extend(_check_string(op, "category", required=False))
         builtin = op.get("builtin", False)
         if not isinstance(builtin, bool):
             errors.append(f"operator {op_id}: builtin must be boolean")
@@ -295,8 +299,17 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
                 f"operator {op_id}: missing 'entry' (or set native: true / builtin: true)"
             )
         else:
+            entry_file = entry
+            if ":" in entry:
+                entry_file, entry_symbol = entry.split(":", 1)
+                entry_file = entry_file.strip()
+                entry_symbol = entry_symbol.strip()
+                if not entry_symbol or not entry_symbol.isidentifier():
+                    errors.append(
+                        f"operator {op_id}: invalid entry symbol '{entry_symbol}' in '{entry}'"
+                    )
             try:
-                entry_path = _safe_pack_path(pack_dir, entry)
+                entry_path = _safe_pack_path(pack_dir, entry_file)
                 if entry_path.suffix != ".py":
                     errors.append(f"operator {op_id}: entry must be a .py file: {entry}")
                 elif entry_path.stat().st_size > MAX_PLATFORM_SOURCE_BYTES:
@@ -374,6 +387,34 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
                             errors.append(
                                 f"operator {op_id}: modelBinding.inputs.{input_name} must be a non-empty string"
                             )
+        impls = op.get("implementations")
+        if impls is not None:
+            if not isinstance(impls, list):
+                errors.append(f"operator {op_id}: implementations must be an array")
+            else:
+                for i_idx, impl in enumerate(impls):
+                    if not isinstance(impl, dict):
+                        errors.append(f"operator {op_id}: implementations[{i_idx}] must be an object")
+                        continue
+                    errors.extend(
+                        f"operator {op_id}: implementations[{i_idx}].{e}"
+                        for e in _check_string(impl, "backend")
+                    )
+                    kind = impl.get("kind")
+                    if kind not in ("native_plugin", "python"):
+                        errors.append(
+                            f"operator {op_id}: implementations[{i_idx}].kind must be 'native_plugin' or 'python'"
+                        )
+                    if kind == "python" and isinstance(impl.get("entry"), str):
+                        ifile = impl["entry"].split(":", 1)[0].strip()
+                        try:
+                            ipath = _safe_pack_path(pack_dir, ifile)
+                            if ipath.suffix != ".py":
+                                errors.append(
+                                    f"operator {op_id}: implementations[{i_idx}].entry must be a .py file"
+                                )
+                        except PackError as exc:
+                            errors.append(f"operator {op_id}: implementations[{i_idx}].entry: {exc}")
 
     python = manifest.get("python")
     if python is not None:
@@ -524,6 +565,49 @@ def validate_pack(pack_dir: Path) -> Tuple[List[str], Dict[str, Any]]:
                             _safe_pack_path(pack_dir, out, must_exist=False)
                         except PackError as exc:
                             errors.append(f"build.outputs: {exc}")
+
+    runtime_env = manifest.get("runtimeEnv")
+    if runtime_env is not None:
+        if not isinstance(runtime_env, dict):
+            errors.append("'runtimeEnv' must be an object")
+        else:
+            py_env = runtime_env.get("python")
+            if isinstance(py_env, dict):
+                for key in ("requirements", "lockfile"):
+                    if key in py_env:
+                        try:
+                            p = _safe_pack_path(pack_dir, py_env[key])
+                            if not p.is_file():
+                                errors.append(f"runtimeEnv.python.{key} is not a file: {py_env[key]}")
+                        except PackError as exc:
+                            errors.append(f"runtimeEnv.python.{key}: {exc}")
+
+    for section in ("recipes", "exporters", "templates"):
+        items = manifest.get(section)
+        if items is None:
+            continue
+        if not isinstance(items, list):
+            errors.append(f"'{section}' must be an array")
+            continue
+        for idx, item in enumerate(items):
+            if not isinstance(item, dict):
+                errors.append(f"{section}[{idx}] must be an object")
+                continue
+            if section in ("recipes", "exporters") and isinstance(item.get("entry"), str):
+                file_part = item["entry"].split(":", 1)[0].strip()
+                try:
+                    p = _safe_pack_path(pack_dir, file_part)
+                    if not p.is_file():
+                        errors.append(f"{section}[{idx}].entry is not a file: {file_part}")
+                except PackError as exc:
+                    errors.append(f"{section}[{idx}].entry: {exc}")
+            if section == "templates" and isinstance(item.get("path"), str):
+                try:
+                    p = _safe_pack_path(pack_dir, item["path"])
+                    if not p.is_file():
+                        errors.append(f"{section}[{idx}].path is not a file: {item['path']}")
+                except PackError as exc:
+                    errors.append(f"{section}[{idx}].path: {exc}")
 
     # Model weights/checkpoints must never be committed inside a pack.
     for p in _iter_repo_weight_files(pack_dir):
@@ -683,7 +767,8 @@ def _register_payload(pack_dir: Path, manifest: Dict[str, Any]) -> List[Dict[str
     for op in manifest.get("operators") or []:
         if op.get("builtin") or op.get("native"):
             continue
-        entry = _safe_pack_path(pack_dir, op["entry"])
+        entry_file = op["entry"].split(":", 1)[0].strip()
+        entry = _safe_pack_path(pack_dir, entry_file)
         source = entry.read_text(encoding="utf-8")
         if len(source.encode("utf-8")) > MAX_PLATFORM_SOURCE_BYTES:
             raise PackError(
