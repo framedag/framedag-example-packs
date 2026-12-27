@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: FrameDAG Core Platform Issues
+    url: https://github.com/framedag/framedag/issues
+    about: Report bugs or request features in the core engine, Python sandbox, or Studio.
+  - name: Questions & Discussions
+    url: https://github.com/framedag/framedag/discussions
+    about: Ask questions about writing operators or building custom packs.

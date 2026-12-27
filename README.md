@@ -1,215 +1,147 @@
-# FrameDAG Packs
+<p align="center">
+  <img src="https://raw.githubusercontent.com/framedag/framedag/main/brand/framedag-mark.svg" alt="FrameDAG Packs" width="72" height="72" />
+</p>
 
-[![CI](https://github.com/framedag/framedag-packs/actions/workflows/ci.yml/badge.svg)](https://github.com/framedag/framedag-packs/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/License-Apache--2.0-emerald.svg)](LICENSE)
+<h1 align="center">FrameDAG Packs</h1>
 
-Official and community external operator packs for [FrameDAG](https://github.com/framedag/framedag).
-These packs implement and validate FrameDAG's generic extension capabilities: Python custom
-operators (`python.custom_op`, `params`, multi-input, Event v1, artifacts) and
-native C ABI plugins/trainers (ONNX Runtime, OpenVINO, TensorRT, LibTorch). They are **not built
-into the FrameDAG core** and are not required to build or run FrameDAG.
+<p align="center">
+  <strong>Official &amp; community operator, inference, and training packs for <a href="https://github.com/framedag/framedag">FrameDAG</a></strong>
+</p>
 
-## Packs
+<p align="center">
+  <a href="https://github.com/framedag/framedag-packs/actions/workflows/ci.yml"><img src="https://github.com/framedag/framedag-packs/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-10B981.svg" alt="License: Apache-2.0" /></a>
+  <a href="https://github.com/framedag/framedag-packs/labels/good%20first%20issue"><img src="https://img.shields.io/github/issues/framedag/framedag-packs/good%20first%20issue?color=7C3AED&label=good%20first%20issue" alt="Good First Issues" /></a>
+</p>
 
-| Pack | ID | Operator(s) | Requirements | Docs |
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/framedag/framedag">FrameDAG Core</a> · <a href="CONTRIBUTING.md">Pack Author Guide</a>
+</p>
+
+---
+
+These packs extend [FrameDAG](https://github.com/framedag/framedag) via its stable **Python SDK** (`python.custom_op`, zero-copy `/dev/shm`, `Event v1`, artifacts) and **native C ABI plugin/trainer interface** (ONNX Runtime, OpenVINO, TensorRT, LibTorch). They are intentionally decoupled from core so heavy SDKs and non-commercial research weights stay isolated.
+
+## Available Packs (8)
+
+| Pack | ID | Operator(s) | Runtime | Docs |
 | --- | --- | --- | --- | --- |
-| SAM prompt segmentation | `foundation.sam` | `sam_segment_py` | `packs/sam/requirements.txt` | `packs/sam/README.md` |
-| VGGT multi-view reconstruction | `foundation.vggt` | `vggt_reconstruct_py` | `packs/vggt/requirements.txt` | `packs/vggt/README.md` |
-| 4D Gaussian Splatting | `foundation.fourdgs` | `fourdgs_reconstruct_py` | `packs/fourdgs/requirements.txt` | `packs/fourdgs/README.md` |
-| ONNX Runtime native inference plugin + e2e | `example.onnx-inference` | `ort.yolo_detect`, `ort.classifier` (native plugin built from pack source) | ONNX Runtime SDK (`FRAMEDAG_ORT_DIR`) + FrameDAG C++ SDK | `packs/onnx-inference/README.md` |
-| OpenVINO native inference plugin + e2e | `example.openvino-inference` | `ov.yolo_detect`, `ov.classifier` (native plugin built from pack source) | OpenVINO SDK + FrameDAG C++ SDK | `packs/openvino-inference/README.md` |
-| TensorRT native inference plugin + e2e | `example.tensorrt-inference` | `trt.yolo_detect`, `trt.classifier` (native plugin built from pack source) | TensorRT/CUDA SDK + FrameDAG C++ SDK | `packs/tensorrt-inference/README.md` |
-| LibTorch native plugin + trainer + e2e | `example.libtorch-training` | `torch.classifier` (native plugin built from pack source) | LibTorch SDK (`FRAMEDAG_LIBTORCH_DIR`) + FrameDAG C++ SDK | `packs/libtorch-training/README.md` |
+| **ONNX Runtime** | `example.onnx-inference` | `ort.yolo_detect`, `ort.classifier` | C++ native plugin + benchmark ABI | [`packs/onnx-inference`](packs/onnx-inference/README.md) |
+| **OpenVINO** | `example.openvino-inference` | `ov.yolo_detect`, `ov.classifier` | C++ native plugin (CPU/GPU/NPU) | [`packs/openvino-inference`](packs/openvino-inference/README.md) |
+| **TensorRT** | `example.tensorrt-inference` | `trt.yolo_detect`, `trt.classifier` | C++ native plugin (CUDA/FP16) | [`packs/tensorrt-inference`](packs/tensorrt-inference/README.md) |
+| **LibTorch Training** | `example.libtorch-training` | `torch.classifier` + trainer | C++ native plugin + `framedag_trainer` | [`packs/libtorch-training`](packs/libtorch-training/README.md) |
+| **SAM** | `foundation.sam` | `sam_segment_py` | Python SDK (SlimSAM / SAM ONNX) | [`packs/sam`](packs/sam/README.md) |
+| **VGGT** | `foundation.vggt` | `vggt_reconstruct_py` | Python SDK (multi-view 3D, *CC-BY-NC-4.0 weights*) | [`packs/vggt`](packs/vggt/README.md) |
+| **4D Gaussian Splatting** | `foundation.fourdgs` | `fourdgs_reconstruct_py` | Python SDK (single/multi-view dynamic 3D) | [`packs/fourdgs`](packs/fourdgs/README.md) |
+| **Vision Detection Demo** | `example.vision-detection-demo` | `demo_box_detect_py` | Python SDK (fixture/training demo) | [`packs/vision-detection-demo`](packs/vision-detection-demo/) |
 
-Detailed guides:
+Detailed guides: [`docs/FOUNDATION_MODELS.md`](docs/FOUNDATION_MODELS.md) · [`docs/4D_GAUSSIAN_SPLATTING.md`](docs/4D_GAUSSIAN_SPLATTING.md)
 
-- [docs/FOUNDATION_MODELS.md](docs/FOUNDATION_MODELS.md) — SAM / VGGT
-- [docs/4D_GAUSSIAN_SPLATTING.md](docs/4D_GAUSSIAN_SPLATTING.md) — 4DGS single/multi-view demo
+---
 
-## Pack format: `framedag.pack.v1`
+## Build & Submit Your First Pack in 10 Minutes
 
-Each pack is a directory under `packs/<name>/` with a `framedag-pack.json`
-manifest (schema: [schemas/framedag-pack.v1.schema.json](schemas/framedag-pack.v1.schema.json)):
+Adding a Python operator pack is the easiest way to contribute to FrameDAG — no C++ compiler needed!
+
+**1. Create a pack manifest** at `packs/<your-pack>/framedag-pack.json` (schema: [`schemas/framedag-pack.v1.schema.json`](schemas/framedag-pack.v1.schema.json)):
 
 ```json
 {
   "schema": "framedag.pack.v1",
-  "id": "foundation.fourdgs",
-  "name": "4D Gaussian Splatting Example",
+  "id": "community.my-op",
+  "name": "My Awesome Operator",
   "version": "0.1.0",
   "license": "Apache-2.0",
-  "notices": "NOTICE.md",
-  "usageRestrictions": [
-    "Demo inputs and derived outputs remain subject to upstream dataset licenses (MV4DBench CC-BY-4.0; D-NeRF/ModelScope Apache-2.0)."
-  ],
-  "requires": {
-    "framedag": ">=0.1.0",
-    "sdk": "framedag-sandbox>=0.1.0",
-    "python": ">=3.10"
-  },
+  "requires": { "framedag": ">=0.1.0", "sdk": "framedag-sandbox>=0.1.0", "python": ">=3.10" },
   "operators": [
     {
-      "id": "fourdgs_reconstruct_py",
-      "entry": "src/fourdgs_reconstruct_py.py",
-      "description": "...",
-      "defaults": {"timeout_ms": 300000, "max_inputs": 4},
-      "capabilities": ["multi_input", "stateful", "offline_video", "event_v1", "artifacts"]
+      "id": "my_awesome_op",
+      "entry": "src/my_awesome_op.py",
+      "description": "One-line description of what this operator does.",
+      "capabilities": ["event_v1"]
     }
   ],
-  "python": {"requirements": "requirements.txt"},
-  "assets": {"checksums": "demo/inputs/SHA256SUMS"},
-  "docs": [{"name": "4DGS example guide", "path": "README.md"}],
-  "examples": [{"name": "single_view", "path": "demo/configs/single_view_dnerf_bouncingballs.json"}]
+  "python": { "requirements": "requirements.txt" }
 }
 ```
 
-Manifest fields:
+**2. Write your operator** at `packs/<your-pack>/src/my_awesome_op.py`:
 
-- `schema` — fixed `"framedag.pack.v1"`.
-- `id` / `version` — unique pack id and semver; operator ids are globally unique.
-- `license` — SPDX expression for pack code (e.g. `Apache-2.0`); model/dataset
-  licenses are recorded separately in `assets.models`/`NOTICE.md`.
-- `notices` — optional repo-root-relative path to third-party provenance and
-  restriction document (e.g. `NOTICE.md`), verified by `validate` and printed
-  on `register`.
-- `usageRestrictions[]` — optional list of human-readable restrictions for
-  referenced models/datasets (e.g. VGGT-1B non-commercial checkpoint, demo data
-  attribution), printed on `register`.
-- `operators[]` — `id` (matches `@operator(...)` for Python operators),
-  `description`; external Python operators set `entry` (single-file Python entry
-  within the pack, ≤512 KiB for the Phase-1 custom-operator registry), pack-built
-  native plugin operators set `"native": true`, and platform supplied operators
-  set `"builtin": true` (with optional `"optional": true`). Optional fields:
-  `defaults` (`timeout_ms`, `max_inputs`, `state_key`), `capabilities`,
-  `paramsSchema`, and `modelBinding` (`runtime`, `framework`, `format`,
-  `inputs`: declarative mapping from uploaded model metadata placeholders such as
-  `$path`, `$device`, `$precision`, `$executionBackend`, `$backendOptions`,
-  `$backendOptions.<key>`, `$labels`, `$labelCount` to operator input names).
-- `build` — optional native build step run before e2e: `script` (pack-relative
-  executable script; `.py`/`.sh` supported), optional `description` and
-  `outputs` (paths relative to the pack `build/` directory). The tool passes
-  `FRAMEDAG_PLATFORM_DIR`, `FRAMEDAG_BUILD_DIR`, `FRAMEDAG_PACK_DIR`,
-  `FRAMEDAG_PACK_ID` and `FRAMEDAG_PACK_BUILD_DIR` to the script.
-- `trainer` — optional external trainer declaration: `runtime`, `framework`,
-  `protocol` (e.g. `framedag-trainer-v1`), `binary` (relative to pack `build/`).
-  The tool exports selected pack manifests in `FRAMEDAG_PACK_MANIFESTS`; the
-  platform control plane resolves trainer binaries and `modelBinding` rules from
-  those manifests instead of hardcoded framework prefixes.
-- `tests[]` — test entrypoints: `name`, `kind` (`e2e` default, or `manual`),
-  `path` (pack-relative `.py` for e2e; other files allowed for manual tests),
-  optional `description` / `requires`. `framedag_pack.py e2e` first runs each
-  selected pack's `build` step (unless `--skip-build`), then runs `kind=e2e`
-  tests with `FRAMEDAG_PLATFORM_DIR`, `FRAMEDAG_BUILD_DIR`, `FRAMEDAG_PACK_DIR`,
-  `FRAMEDAG_PACK_ID`, `FRAMEDAG_PACK_BUILD_DIR` and
-  `FRAMEDAG_EXAMPLE_PACKS_ROOT` set.
-- `python.requirements` — declarative dependency list; FrameDAG never runs
-  `pip install` during deployment.
-- `assets.models` — optional `models.json` describing URIs/licenses and pinned
-  `sha256`/`revision`/`nonCommercial` metadata of model weights; weights are
-  not committed or bundled.
-- `assets.checksums` — optional `SHA256SUMS` file verified by `validate`.
-- `docs` / `examples` — pack-relative documentation and config examples.
+```python
+from framedag_sdk import FrameView, operator, with_image, emit_event
 
-## Tooling
+@operator("my_awesome_op")
+def my_awesome_op(frame: FrameView, config: dict):
+    img = frame.array  # Zero-copy NumPy view over /dev/shm (BGR8)
+    annotations = dict(frame.annotations)
+    emit_event(annotations, event_type="custom.detected", category="vision", severity="info")
+    return with_image(annotations, img, "BGR8")
+```
 
-`tools/framedag_pack.py` uses only the Python standard library:
+**3. Validate locally & open a PR** (stdlib-only — zero extra installs!):
 
 ```bash
-# list packs and operator entries
+python3 tools/framedag_pack.py validate
+python3 -m unittest discover -s tests -p 'test_pack_tool.py' -v
+```
+
+### Wanted Community Packs (`good first issue`)
+
+| Idea | Suggested Runtime | Status |
+| --- | --- | --- |
+| **YOLO11 / Ultralytics ONNX** | Python SDK + ONNX Runtime | [Open for PR](https://github.com/framedag/framedag-packs/labels/good%20first%20issue) |
+| **PaddleOCR** | Python SDK | [Open for PR](https://github.com/framedag/framedag-packs/labels/good%20first%20issue) |
+| **Depth Anything V2** | Python SDK | [Open for PR](https://github.com/framedag/framedag-packs/labels/good%20first%20issue) |
+| **SAM 2 Video Segmentation** | Python SDK | [Open for PR](https://github.com/framedag/framedag-packs/labels/good%20first%20issue) |
+| **Whisper Audio Sidecar (`AudioView`)** | Python SDK | [Open for PR](https://github.com/framedag/framedag-packs/labels/good%20first%20issue) |
+
+---
+
+## CLI Tooling (`tools/framedag_pack.py`)
+
+Uses only the Python standard library:
+
+```bash
+# List packs & operators
 python3 tools/framedag_pack.py list [--json]
 
-# validate manifests, referenced files, model-weight policy and demo checksums
+# Validate manifests, referenced files, no-weights policy & demo SHA256 sums
 python3 tools/framedag_pack.py validate
 
-# verify only committed 4DGS demo inputs
-python3 packs/fourdgs/scripts/prepare_fourdgs_demo.py --verify-only
-
-# register all operator entries with a running FrameDAG control plane
-python3 tools/framedag_pack.py register \
-  --url http://127.0.0.1:4000 --token "$FRAMEDAG_TOKEN"
-# or a scoped API key: --api-key "$FRAMEDAG_API_KEY"
-# dry-run / inspect what would be uploaded:
+# Register Python operators with a running FrameDAG Control Plane
+python3 tools/framedag_pack.py register --url http://127.0.0.1:4000 --token "$FRAMEDAG_TOKEN"
+# Inspect payload without uploading:
 python3 tools/framedag_pack.py register --dry-run
 
-# build native pack artifacts (ONNX Runtime plugin / LibTorch plugin + trainer)
+# Build native plugin packs (requires sibling ../framedag and built SDK)
 python3 tools/framedag_pack.py build example.onnx-inference \
   --platform-root ../framedag --build-dir ../framedag/build
 
-# build (automatically) and run complete pack e2e tests
+# Run full pack build + e2e suite against FrameDAG
 python3 tools/framedag_pack.py e2e --platform-root ../framedag --build-dir ../framedag/build
-
-# reuse existing pack build artifacts
-python3 tools/framedag_pack.py e2e --skip-build
 ```
 
-Registration uploads each external Python operator's single entry source to
-`POST /v1/custom-operators` (native/builtin operator entries are skipped; native
-plugins are loaded by the worker from their built plugin directory); FrameDAG's
-control plane then bundles the source into `python.custom_op` DAGs. For local development you can skip registration
-and point `python.custom_op` at `operator_dir = packs/<pack>/src` with
-`params` from the pack's example/config JSON.
+## Dependencies & Testing
 
-Phase 2 (not needed for the current single-file packs) can introduce a
-multi-file pack registry/API (`/v1/packs` and directory-preserving
-materialization on workers) once packs require helper modules or data files.
-
-## Dependencies
-
-Install dependencies into the FrameDAG Python runtime separately, e.g.:
+Install optional Python dependencies into the FrameDAG Python runtime separately (FrameDAG never runs `pip install` during deployment):
 
 ```bash
 uv pip install --python /opt/framedag-python/bin/python -r packs/sam/requirements.txt
-uv pip install --python /opt/framedag-python/bin/python -r packs/vggt/requirements.txt
-uv pip install --python /opt/framedag-python/bin/python -r packs/fourdgs/requirements.txt
 ```
 
-Model downloads are documented in the pack guides; weights/datasets are not
-included in this repository.
-
-## Tests
-
 ```bash
-# contract/CLI tests (stdlib only, runs in CI)
+# Contract/CLI tests (stdlib only, runs in CI)
 python3 -m unittest discover -s tests -p 'test_pack_tool.py' -v
 
-# Pack e2e tests through the pack CLI (require built framedag):
-python3 tools/framedag_pack.py e2e example.onnx-inference \
-  --platform-root ../framedag --build-dir ../framedag/build
-python3 tools/framedag_pack.py e2e example.libtorch-training \
-  --platform-root ../framedag --build-dir ../framedag/build
-
-# optional model/GPU integration tests (require FrameDAG + downloaded models)
+# Optional GPU / research-model integration tests
 FRAMEDAG_PLATFORM_DIR=../framedag FRAMEDAG_ENABLE_RESEARCH_MODELS=1 \
 FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1 \
   /opt/framedag-python/bin/python -m unittest discover -s tests -p 'test_*_example.py' -v
 ```
 
-The ONNX Runtime, OpenVINO, TensorRT and LibTorch packs are complete
-from-scratch native extension examples. Each `native/` directory contains the
-operator plugin source, CMake project and optional ABI exports, linking the
-platform-provided C++ SDK (`sdk/cpp`, `<framedag_sdk/framedag_inference.h>` and
-`libframedag_sdk.a`) instead of copying shared helper code. The platform worker
-loads built `.so` files via `--plugin-dir`; the control plane resolves
-`modelBinding` metadata injection and trainer binaries (`trainer.binary`) from
-the pack manifests passed in `FRAMEDAG_PACK_MANIFESTS`; and
-`tools/framedag_pack.py e2e` verifies the full platform + pack path.
+## License & Weight Policy
 
-VGGT-1B weights are CC-BY-NC-4.0 (non-commercial); enabling VGGT checks requires
-`FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1` in addition to
-`FRAMEDAG_ENABLE_RESEARCH_MODELS=1`. Commercial use must not enable these gates
-or redistribute non-commercial weights.
-
-## License and compliance
-
-- Pack source and tooling: Apache-2.0 (`LICENSE`, `NOTICE`, `REUSE.toml`).
-- Model/dataset provenance and restrictions (source of truth): [NOTICE.md](NOTICE.md).
-- Dependencies and redistribution checklist: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- License texts: `LICENSES/Apache-2.0.txt`, `LICENSES/CC-BY-4.0.txt`.
-- Model weight files must not be committed; the validator and CI enforce this.
-- Validate/collect the license bundle with `./scripts/package-notices.sh --check`
-  (or pass an `OUT_DIR` to create `framedag-packs-licenses.tar.gz`).
-- CI runs `reuse lint`, the notice/checksum check, Syft CycloneDX SBOM
-  generation and `scripts/license_policy.py` (denies GPL/AGPL/non-commercial
-  licenses and warns on LGPL/MPL).
-- Model artifacts are pinned in `packs/*/assets/models.json` (`sha256` or
-  `revision`); update the pins when changing model sources.
+- **Pack code & tooling**: Apache-2.0 (`LICENSE`, `NOTICE`, `REUSE.toml`).
+- **Model weights are never committed**: CI blocks `.safetensors`, `.pt`, `.pth`, `.ckpt`, `.onnx`, and `.gguf` files. Pin upstream URIs, revisions, and SHA256 digests inside `packs/*/assets/models.json`.
+- **Non-commercial weights are gated**: VGGT-1B weights are CC-BY-NC-4.0; enabling VGGT checks requires explicit `FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1`. See [`NOTICE.md`](NOTICE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- **Automated compliance**: CI runs `reuse lint`, `./scripts/package-notices.sh --check`, Syft CycloneDX SBOM generation, and `scripts/license_policy.py`.

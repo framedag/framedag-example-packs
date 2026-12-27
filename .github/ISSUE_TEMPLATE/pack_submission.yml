@@ -1,0 +1,41 @@
+name: Pack proposal or submission
+description: Propose or claim a new operator/inference/training pack for FrameDAG
+title: "[Pack]: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: pack_name
+    attributes:
+      label: Pack name & upstream model/library
+      placeholder: "e.g., YOLO11 (Ultralytics ONNX)"
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime type
+      options:
+        - Python SDK (python.custom_op / /dev/shm)
+        - Native C++ C ABI Plugin (libframedag_sdk.a)
+        - External Trainer
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: Upstream code & model weight licenses
+      placeholder: "e.g., Code: Apache-2.0, Weights: MIT / CC-BY-NC-4.0"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Expected inputs, outputs & Event v1 payload
+    validations:
+      required: true
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to implement and submit this pack as a PR.
