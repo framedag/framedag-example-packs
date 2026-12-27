@@ -1,0 +1,19 @@
+name: Bug report
+description: Report an issue with an existing pack or tools/framedag_pack.py
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: pack_id
+    attributes:
+      label: Pack ID or tool
+      placeholder: "e.g., example.onnx-inference or tools/framedag_pack.py"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce & error output
+      render: shell
+    validations:
+      required: true
