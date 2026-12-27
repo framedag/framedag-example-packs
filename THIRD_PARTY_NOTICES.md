@@ -1,7 +1,7 @@
 # FrameDAG Example Packs Third-Party Notices
 
 This document summarizes third-party software, models, datasets and assets
-referenced by `framedag-example-packs`. It supplements (and does not replace)
+referenced by `framedag-packs`. It supplements (and does not replace)
 each upstream project's license text. Pack Python source is Apache-2.0; the
 third-party artifacts below are not relicensed by Apache-2.0 and are not
 bundled unless explicitly committed as small demo clips. `NOTICE.md` is the

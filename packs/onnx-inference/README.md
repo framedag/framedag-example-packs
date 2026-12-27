@@ -37,7 +37,7 @@ FrameDAG C ABI and run them through the platform end-to-end.
 
 ## Build and run
 
-Prerequisite: built `framedag-platform` (`build/services/control_plane`,
+Prerequisite: built `framedag` (`build/services/control_plane`,
 `build/services/engine_worker`, `build/plugins`) and ONNX Runtime SDK.
 
 ```bash
@@ -46,18 +46,18 @@ FRAMEDAG_PACK_DIR=$PWD/packs/onnx-inference bash packs/onnx-inference/scripts/se
 
 # build plugin (pack tool sets all env vars automatically)
 python3 tools/framedag_pack.py build example.onnx-inference \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 
 # build + e2e (worker loads platform plugin dir + pack build/onnx/plugins)
 python3 tools/framedag_pack.py e2e example.onnx-inference \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 ```
 
 Direct execution:
 
 ```bash
-FRAMEDAG_PLATFORM_DIR=../framedag-platform \
-FRAMEDAG_BUILD_DIR=../framedag-platform/build \
+FRAMEDAG_PLATFORM_DIR=../framedag \
+FRAMEDAG_BUILD_DIR=../framedag/build \
 FRAMEDAG_PACK_DIR=$PWD/packs/onnx-inference \
 FRAMEDAG_PACK_BUILD_DIR=$PWD/packs/onnx-inference/build \
   python3 packs/onnx-inference/tests/test_onnx_e2e.py

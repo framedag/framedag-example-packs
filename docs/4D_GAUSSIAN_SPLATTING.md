@@ -1,7 +1,7 @@
 # 4D 高斯泼溅（4D Gaussian Splatting）扩展示例与演示
 
 > **External example, not platform core.** `fourdgs_reconstruct_py` 是放在
-> `framedag-example-packs` 的 `packs/fourdgs/` 的外部验证算子，用于验证平台的自定义 Python
+> `framedag-packs` 的 `packs/fourdgs/` 的外部验证算子，用于验证平台的自定义 Python
 > 算子、多输入、Event v1、Artifact 与 Studio 预览能力；不在平台核心沙箱、
 > C++ 节点 schema 或默认依赖中。通过 `python.custom_op` + `operator_dir` /
 > 控制面自定义算子注册表 + `params` 接入。
@@ -225,7 +225,7 @@
 
 ## 4. 仓库结构与平台扩展点
 
-本仓库（`framedag-example-packs`）完整承载 4DGS 示例，不改动平台主仓库：
+本仓库（`framedag-packs`）完整承载 4DGS 示例，不改动平台主仓库：
 
 - `packs/fourdgs/framedag-pack.json`：`framedag.pack.v1` 包清单
 - `packs/fourdgs/src/fourdgs_reconstruct_py.py`：算子源码
@@ -263,8 +263,8 @@ python3 packs/fourdgs/scripts/prepare_fourdgs_demo.py --verify-only
 # Pack tooling tests (stdlib only)
 python3 -m unittest discover -s tests -p 'test_pack_tool.py' -v
 
-# Optional 4DGS integration test (needs sibling framedag-platform + CUDA GPU)
-FRAMEDAG_PLATFORM_DIR=../framedag-platform \
+# Optional 4DGS integration test (needs sibling framedag + CUDA GPU)
+FRAMEDAG_PLATFORM_DIR=../framedag \
 FRAMEDAG_ENABLE_RESEARCH_MODELS=1 \
   /opt/framedag-python/bin/python -m unittest tests/test_fourdgs_example.py -v
 ```

@@ -1,10 +1,13 @@
-# FrameDAG Example Packs
+# FrameDAG Packs
 
-Optional external operator packs for [FrameDAG](https://github.com/framedag/framedag-platform).
-These packs validate FrameDAG's generic extension capabilities: Python custom
+[![CI](https://github.com/framedag/framedag-packs/actions/workflows/ci.yml/badge.svg)](https://github.com/framedag/framedag-packs/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache--2.0-emerald.svg)](LICENSE)
+
+Official and community external operator packs for [FrameDAG](https://github.com/framedag/framedag).
+These packs implement and validate FrameDAG's generic extension capabilities: Python custom
 operators (`python.custom_op`, `params`, multi-input, Event v1, artifacts) and
-native C ABI plugins/trainers (ONNX Runtime, LibTorch). They are **not built
-into the FrameDAG platform core** and are not required to build or run FrameDAG.
+native C ABI plugins/trainers (ONNX Runtime, OpenVINO, TensorRT, LibTorch). They are **not built
+into the FrameDAG core** and are not required to build or run FrameDAG.
 
 ## Packs
 
@@ -130,10 +133,10 @@ python3 tools/framedag_pack.py register --dry-run
 
 # build native pack artifacts (ONNX Runtime plugin / LibTorch plugin + trainer)
 python3 tools/framedag_pack.py build example.onnx-inference \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 
 # build (automatically) and run complete pack e2e tests
-python3 tools/framedag_pack.py e2e --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+python3 tools/framedag_pack.py e2e --platform-root ../framedag --build-dir ../framedag/build
 
 # reuse existing pack build artifacts
 python3 tools/framedag_pack.py e2e --skip-build
@@ -169,14 +172,14 @@ included in this repository.
 # contract/CLI tests (stdlib only, runs in CI)
 python3 -m unittest discover -s tests -p 'test_pack_tool.py' -v
 
-# Pack e2e tests through the pack CLI (require built framedag-platform):
+# Pack e2e tests through the pack CLI (require built framedag):
 python3 tools/framedag_pack.py e2e example.onnx-inference \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 python3 tools/framedag_pack.py e2e example.libtorch-training \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 
 # optional model/GPU integration tests (require FrameDAG + downloaded models)
-FRAMEDAG_PLATFORM_DIR=../framedag-platform FRAMEDAG_ENABLE_RESEARCH_MODELS=1 \
+FRAMEDAG_PLATFORM_DIR=../framedag FRAMEDAG_ENABLE_RESEARCH_MODELS=1 \
 FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1 \
   /opt/framedag-python/bin/python -m unittest discover -s tests -p 'test_*_example.py' -v
 ```
@@ -204,7 +207,7 @@ or redistribute non-commercial weights.
 - License texts: `LICENSES/Apache-2.0.txt`, `LICENSES/CC-BY-4.0.txt`.
 - Model weight files must not be committed; the validator and CI enforce this.
 - Validate/collect the license bundle with `./scripts/package-notices.sh --check`
-  (or pass an `OUT_DIR` to create `framedag-example-packs-licenses.tar.gz`).
+  (or pass an `OUT_DIR` to create `framedag-packs-licenses.tar.gz`).
 - CI runs `reuse lint`, the notice/checksum check, Syft CycloneDX SBOM
   generation and `scripts/license_policy.py` (denies GPL/AGPL/non-commercial
   licenses and warns on LGPL/MPL).

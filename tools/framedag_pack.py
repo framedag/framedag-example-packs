@@ -888,6 +888,14 @@ def _build_pack(pack_dir: Path, manifest: Dict[str, Any], env: Dict[str, str]) -
     return proc.returncode
 
 
+def _default_platform_root(repo_root: Path) -> Path:
+    for name in ("framedag", "framedag-platform"):
+        cand = repo_root.parent / name
+        if (cand / "sdk" / "python").is_dir():
+            return cand
+    return repo_root.parent / "framedag"
+
+
 def cmd_build(args: argparse.Namespace) -> int:
     root = Path(args.repo_root).resolve()
     errors, loaded = validate_repo(root, args.packs)
@@ -898,7 +906,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     platform_root = Path(
         args.platform_root
         or os.environ.get("FRAMEDAG_PLATFORM_DIR")
-        or (root.parent / "framedag-platform")
+        or _default_platform_root(root)
     ).resolve()
     build_dir = Path(
         args.build_dir
@@ -930,7 +938,7 @@ def cmd_e2e(args: argparse.Namespace) -> int:
     platform_root = Path(
         args.platform_root
         or os.environ.get("FRAMEDAG_PLATFORM_DIR")
-        or (root.parent / "framedag-platform")
+        or _default_platform_root(root)
     ).resolve()
     build_dir = Path(
         args.build_dir

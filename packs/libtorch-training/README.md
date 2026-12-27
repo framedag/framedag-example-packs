@@ -44,17 +44,17 @@ the full dataset → training → model registration → inference → event flo
 
 ## Build and run
 
-Prerequisite: built `framedag-platform` (`build/services/control_plane`,
+Prerequisite: built `framedag` (`build/services/control_plane`,
 `build/services/engine_worker`, `build/plugins`) and LibTorch SDK.
 
 ```bash
 # build plugin + trainer + native test
 python3 tools/framedag_pack.py build example.libtorch-training \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 
 # build + full platform e2e
 python3 tools/framedag_pack.py e2e example.libtorch-training \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 
 # native LibTorch GTest (after build)
 LD_LIBRARY_PATH=$HOME/Source/libtorch/lib:$LD_LIBRARY_PATH \
@@ -64,8 +64,8 @@ LD_LIBRARY_PATH=$HOME/Source/libtorch/lib:$LD_LIBRARY_PATH \
 Direct e2e execution (after `framedag_pack.py build`):
 
 ```bash
-FRAMEDAG_PLATFORM_DIR=../framedag-platform \
-FRAMEDAG_BUILD_DIR=../framedag-platform/build \
+FRAMEDAG_PLATFORM_DIR=../framedag \
+FRAMEDAG_BUILD_DIR=../framedag/build \
 FRAMEDAG_PACK_DIR=$PWD/packs/libtorch-training \
 FRAMEDAG_PACK_BUILD_DIR=$PWD/packs/libtorch-training/build \
   python3 packs/libtorch-training/tests/test_libtorch_e2e.py

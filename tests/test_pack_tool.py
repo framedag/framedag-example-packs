@@ -285,9 +285,19 @@ class PackToolTest(unittest.TestCase):
         self.assertIn("@operator(\"sam_segment_py\")", req["body"]["source"])
 
     def test_demo_box_detector_describe_and_lifecycle(self) -> None:
-        sdk_dir = ROOT.parent / "framedag-platform" / "sdk" / "python"
+        sdk_dir = next(
+            (
+                p
+                for p in (
+                    ROOT.parent / "framedag" / "sdk" / "python",
+                    ROOT.parent / "framedag-platform" / "sdk" / "python",
+                )
+                if p.is_dir()
+            ),
+            ROOT.parent / "framedag" / "sdk" / "python",
+        )
         if not sdk_dir.is_dir():
-            self.skipTest("framedag-platform/sdk/python not present alongside repo")
+            self.skipTest("framedag/sdk/python not present alongside repo")
         try:
             import numpy as np  # noqa: F401
         except ImportError:

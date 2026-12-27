@@ -1,6 +1,6 @@
 # FrameDAG 4DGS Demo Assets (External Example)
 
-These assets belong to the external 4DGS example in `framedag-example-packs` (`packs/fourdgs/`).
+These assets belong to the external 4DGS example in `framedag-packs` (`packs/fourdgs/`).
 They are not bundled into the platform sandbox host, C++ node schema or core
 dependencies. The demo configs target `python.custom_op`; the operator source
 lives in `packs/fourdgs/src/fourdgs_reconstruct_py.py`.

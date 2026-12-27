@@ -9,7 +9,7 @@ when GTest is available:
 
 ```bash
 python3 tools/framedag_pack.py build example.libtorch-training \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 LD_LIBRARY_PATH=$HOME/Source/libtorch/lib:$LD_LIBRARY_PATH \
   packs/libtorch-training/build/torch/bin/test_libtorch_workflow
 ```
