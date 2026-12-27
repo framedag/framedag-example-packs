@@ -4,7 +4,7 @@
 set -euo pipefail
 
 PACK_DIR="${FRAMEDAG_PACK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-PLATFORM_DIR="${FRAMEDAG_PLATFORM_DIR:-$(cd "$PACK_DIR/../.." && pwd)/../framedag-platform}"
+PLATFORM_DIR="${FRAMEDAG_PLATFORM_DIR:-$(cd "$PACK_DIR/../.." && pwd)/../framedag}"
 PLATFORM_BUILD_DIR="${FRAMEDAG_BUILD_DIR:-$PLATFORM_DIR/build}"
 PACK_BUILD_DIR="${FRAMEDAG_PACK_BUILD_DIR:-$PACK_DIR/build}"
 

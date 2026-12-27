@@ -58,7 +58,7 @@ for f in "${REQUIRED[@]}"; do
 done
 (
   cd "${ROOT_DIR}"
-  tar -czf "${OUT_DIR}/framedag-example-packs-licenses.tar.gz" \
+  tar -czf "${OUT_DIR}/framedag-packs-licenses.tar.gz" \
     LICENSE NOTICE NOTICE.md THIRD_PARTY_NOTICES.md LICENSES \
     packs/*/framedag-pack.json packs/*/README.md \
     packs/fourdgs/demo/README.md \

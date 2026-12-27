@@ -1,6 +1,6 @@
 # FrameDAG Example Packs — Licenses, Provenance and Notices
 
-This repository (`framedag-example-packs`) contains **optional external example
+This repository (`framedag-packs`) contains **optional external example
 packs** integrating native operator-plugin source, third-party models and public datasets. Pack source code is
 Apache-2.0; third-party models, checkpoints and datasets remain under their own
 upstream licenses. Nothing in this repository grants rights beyond those

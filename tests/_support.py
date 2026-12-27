@@ -25,8 +25,8 @@ def find_platform_root() -> Path:
         candidates.append(Path(os.environ["FRAMEDAG_PLATFORM_DIR"]))
     candidates.extend(
         [
+            ROOT.parent / "framedag",
             ROOT.parent / "framedag-platform",
-            ROOT / ".." / "framedag-platform",
         ]
     )
     for cand in candidates:
@@ -36,7 +36,7 @@ def find_platform_root() -> Path:
         ).is_file():
             return cand
     raise RuntimeError(
-        "framedag-platform checkout not found; set FRAMEDAG_PLATFORM_DIR"
+        "framedag checkout not found; set FRAMEDAG_PLATFORM_DIR"
     )
 
 

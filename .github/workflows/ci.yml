@@ -1,4 +1,4 @@
-name: FrameDAG Example Packs CI
+name: FrameDAG Packs CI
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
           path: .
           format: cyclonedx-json
           output-file: sbom-root.cdx.json
-          artifact-name: framedag-example-packs-sbom
+          artifact-name: framedag-packs-sbom
 
       - name: License policy check
         run: python3 scripts/license_policy.py sbom-root.cdx.json

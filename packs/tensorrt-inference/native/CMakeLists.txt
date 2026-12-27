@@ -6,10 +6,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-set(FRAMEDAG_PLATFORM_ROOT "" CACHE PATH "Path to the framedag-platform source checkout")
+set(FRAMEDAG_PLATFORM_ROOT "" CACHE PATH "Path to the framedag source checkout")
 set(FRAMEDAG_TENSORRT_DIR "" CACHE PATH "Path to unpacked TensorRT SDK (include/ and lib/)")
 if(NOT FRAMEDAG_PLATFORM_ROOT)
-  message(FATAL_ERROR "Set -DFRAMEDAG_PLATFORM_ROOT=<framedag-platform source checkout>")
+  message(FATAL_ERROR "Set -DFRAMEDAG_PLATFORM_ROOT=<framedag source checkout>")
 endif()
 find_package(OpenCV REQUIRED)
 find_package(nlohmann_json 3 REQUIRED)
@@ -32,7 +32,7 @@ if(NOT (FRAMEDAG_TENSORRT_INCLUDE_DIR AND FRAMEDAG_TENSORRT_ONNX_PARSER_INCLUDE_
   message(FATAL_ERROR "TensorRT/CUDA SDK not found under ${FRAMEDAG_TENSORRT_DIR}")
 endif()
 
-set(FRAMEDAG_PLATFORM_BUILD_DIR "${FRAMEDAG_PLATFORM_ROOT}/build" CACHE PATH "Path to framedag-platform build directory")
+set(FRAMEDAG_PLATFORM_BUILD_DIR "${FRAMEDAG_PLATFORM_ROOT}/build" CACHE PATH "Path to framedag build directory")
 if(EXISTS "${FRAMEDAG_PLATFORM_BUILD_DIR}/sdk/cpp/libframedag_sdk.a")
   add_library(framedag_sdk STATIC IMPORTED)
   set_target_properties(framedag_sdk PROPERTIES

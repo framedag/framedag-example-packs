@@ -26,7 +26,7 @@ manifest, and verifies platform integration end-to-end.
 
 ```bash
 python3 tools/framedag_pack.py e2e example.tensorrt-inference \
-  --platform-root ../framedag-platform --build-dir ../framedag-platform/build
+  --platform-root ../framedag --build-dir ../framedag/build
 ```
 
 If no TensorRT/CUDA SDK is installed, the build script skips native compilation

@@ -114,7 +114,7 @@ exact downloaded ONNX files are SHA256-pinned in
   input into a single multi-input call (`frame.inputs`).  With two streams and
   `num_frames: 2`, one synchronized call fills the whole reconstruction window.
   See the FrameDAG platform docs `docs/MULTI_STREAM_MULTI_INPUT.md`
-  (`https://github.com/framedag/framedag-platform/blob/main/docs/MULTI_STREAM_MULTI_INPUT.md`).
+  (`https://github.com/framedag/framedag/blob/main/docs/MULTI_STREAM_MULTI_INPUT.md`).
 - The buffered frames are cleared after a window is processed; subsequent
   frames start a new reconstruction window.
 - `max_inputs` (1..16, generic `python.custom_op` port) controls how many SHM
@@ -191,12 +191,12 @@ Environment overrides used by the operators:
 
 `tests/test_foundation_example.py` is an optional integration test that calls
 the pack operators through the FrameDAG Python SDK (requires a sibling or
-`FRAMEDAG_PLATFORM_DIR` checkout of `framedag-platform`). It is gated by
+`FRAMEDAG_PLATFORM_DIR` checkout of `framedag`). It is gated by
 `FRAMEDAG_ENABLE_RESEARCH_MODELS=1`; the VGGT test additionally requires
 `FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1`:
 
 ```bash
-FRAMEDAG_PLATFORM_DIR=../framedag-platform \
+FRAMEDAG_PLATFORM_DIR=../framedag \
 FRAMEDAG_ENABLE_RESEARCH_MODELS=1 \
 FRAMEDAG_ACCEPT_NONCOMMERCIAL_MODELS=1 \
   /opt/framedag-python/bin/python -m unittest tests/test_foundation_example.py -v
@@ -239,9 +239,9 @@ SAM / VGGT 示例算子同样通过通用 Python SDK `emit_event` 输出规范 E
 - `sam_segment_py` → `inference.segmentation`（bbox/area/score、`mask_path` 作为 `mask` artifact）
 - `vggt_reconstruct_py` → `inference.reconstruction`（相机内外参/深度统计、`point_cloud` PLY、`glb` 场景、`camera_poses` JSON artifacts；多流场景携带 `views` / `stream_ids` / `input_names`）
 
-事件由 `DagExecutor` 归一化并附带节点/运行时来源信息后上报控制面，可查询、分析、WebSocket/Webhook 通知，详见 FrameDAG 文档 [`docs/EVENTS.md`](https://github.com/framedag/framedag-platform/blob/main/docs/EVENTS.md)。
+事件由 `DagExecutor` 归一化并附带节点/运行时来源信息后上报控制面，可查询、分析、WebSocket/Webhook 通知，详见 FrameDAG 文档 [`docs/EVENTS.md`](https://github.com/framedag/framedag/blob/main/docs/EVENTS.md)。
 
-三维结果的浏览器查看方式、GLB 与镜头位姿 JSON 格式见 FrameDAG 文档 [`docs/3D_VIEWER.md`](https://github.com/framedag/framedag-platform/blob/main/docs/3D_VIEWER.md)。
+三维结果的浏览器查看方式、GLB 与镜头位姿 JSON 格式见 FrameDAG 文档 [`docs/3D_VIEWER.md`](https://github.com/framedag/framedag/blob/main/docs/3D_VIEWER.md)。
 
 ## 4D 高斯泼溅（4DGS）：`fourdgs_reconstruct_py`
 
